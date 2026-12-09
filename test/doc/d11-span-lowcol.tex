@@ -1,0 +1,22 @@
+%% 段が版面より低い段組（1段の文の下から始まる3段組）に，段をまたぐ図を下に置く：
+%% 図を置いた残りに見出しと続きの行が入らないときは，図を持ち越す（v20261209.0より前の版では，
+%% 右の段で本文が図に重なり，Overfull \vboxが出た）
+\documentclass[twocolumn,paper=a4,fontsize=10pt]{jlreq}
+\usepackage[columns=3,footnote=column]{evenend}
+\newcommand\dummy{あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめも．}
+\newcommand\para{\dummy\dummy\dummy\dummy\dummy\dummy\dummy\dummy\dummy\dummy\par}
+\providecommand\FIGHT{16}
+\begin{document}
+\evenendcolumns{1}
+%% 1段の文を置き，その下から始まる3段組の段を低くする
+\para\dummy\dummy\dummy\dummy\dummy\dummy\par
+\evenendcolumns{3}
+\section{見出し}
+\begin{spanfigure}[b]{2}
+  \centering\rule{.8\linewidth}{\dimexpr\FIGHT\baselineskip\relax}
+  \caption{2段にまたがる図}
+\end{spanfigure}
+\subsection{小見出し}
+%% ページを越える量の本文（1ページ目の3段組は，揃えずに満杯で出る）
+\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para
+\end{document}

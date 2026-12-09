@@ -3,7 +3,8 @@
 %% LuaLaTeXで2回組む．使い方はマニュアル（evenend-ja.tex）にある
 %% この文書そのものを，evenendの見本として組む．1段を基本にして（columns=1），
 %% 部分ごとにmulticols環境，evenendmulticols環境，\evenendcolumnsで段組にする
-\documentclass[paper=a4,fontsize=10pt]{jlreq}
+%% 版面は52字（line_length=52zw）．3段は段幅16字，2段は段幅25字で，段間はどちらも2字
+\documentclass[paper=a4,fontsize=10pt,line_length=52zw]{jlreq}
 \usepackage{graphicx}
 \usepackage{array}
 \usepackage{tcolorbox}
@@ -28,7 +29,7 @@
 }
 \usetikzlibrary{shapes.misc}
 \usepackage{hyperref}
-\hypersetup{hidelinks,pdftitle={evenendパッケージの定式化},pdfauthor={木枝祐介}}
+\hypersetup{hidelinks,pdftitle={evenendの定式化},pdfauthor={木枝祐介}}
 
 %% ロゴ（クラスやパッケージが定義していなければ定義する）
 \providecommand\LuaTeX{Lua\TeX}
@@ -63,12 +64,6 @@
 \newenvironment{shoumei}{%
   \par\noindent{\gtfamily\sffamily 証明}\hspace{1\zw}\ignorespaces}
   {\unskip\nobreak\hfill □\par\addvspace{.5\baselineskip}}
-%% その場に置く図（フロートにしない）：例の図など，文のすぐ後に置きたい図に使う．段組や箱の中でも使える
-\makeatletter
-\newenvironment{zu}{\par\addvspace{.75\baselineskip}\noindent
-  \begin{minipage}{\linewidth}\def\@captype{figure}\centering}
-  {\end{minipage}\par\addvspace{.75\baselineskip}}
-\makeatother
 %% 要請の項目（段組の中で使う）：\yousei{番号}{観点}
 \newcommand\yousei[2]{\par\noindent(M#1)\hspace{.5\zw}\kyocho{#2}．\ignorespaces}
 %% 対応の一覧の項目（表の代わり）：\taiou{左の欄}{中の欄}
@@ -79,65 +74,53 @@
 \newcommand\komidashi[1]{\par\addvspace{.5\baselineskip}%
   \noindent{\gtfamily\sffamily #1}\hspace{1\zw}\ignorespaces}
 
-\title{\pkg{evenend}パッケージの定式化\\[.5\baselineskip]
+\title{\pkg{evenend}の定式化\\[.5\baselineskip]
   \large マクロタイポグラフィの要請，問題，手順，証明}
 \author{木枝祐介}
-\date{v20261127.0}
+\date{v20261209.0}
 
 \begin{document}
-%% 題名：1ページ目は，題名の下から3段で組み始める
-\thispagestyle{plain}
-%% 寸法と書体は，マニュアル編（evenend-ja.tex）の題名と同じにしてある
-\noindent\rule{\textwidth}{1.6pt}\par
-\vspace{1.2\baselineskip}
-\noindent{\fontsize{38}{46}\selectfont\sffamily\gtfamily\bfseries evenend}%
-\hspace{1\zw}{\fontsize{22}{46}\selectfont\sffamily\gtfamily パッケージの定式化}\par
-\vspace{.9\baselineskip}
-\noindent{\Large\sffamily\gtfamily マクロタイポグラフィの要請，問題，手順，証明}\hfill
-{\large 木枝祐介\hspace{1\zw}v20261127.0}\par
-\vspace{.5\baselineskip}
-\noindent\rule{\textwidth}{.4pt}\par
-\vspace{1.5\baselineskip}
+%% 1ページ目は，題名の下から3段で組み始める
+\maketitle
 
-\begin{evenendmulticols}[columnsep=2.5\zw,columnseprule=.4pt]{3}
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}
 evenendパッケージは，段組の紙面の構成を決め直す．行の中の組み（マイクロタイポグラフィ）には
 触れず，組み上がった行，図表，脚注を，段と版面のどこに置くか（マクロタイポグラフィ）
 だけを扱う．この文書では，その判断を定式化する．まず，紙面の構成についての要請を
 言葉で立てる（\ref{sec:f-req}節）．次に，要請を式の条件に置き換えて問題を定義し
 （\ref{sec:f-structure}節から\ref{sec:f-even}節），解を作る手順とその性質の証明を，実装
 （\texttt{evenend.lua}の\texttt{balance}）に即して記す（\ref{sec:f-proc}節）．終わりに，
-要請のそれぞれについて，証明できたことと，できていないことをまとめる
+要請ごとに，証明できたことと，できていないことをまとめる
 （\ref{sec:f-summary}節）．
 
-要請の意味と，それを選んだ理由は，\texttt{evenend-typography-ja.pdf}（「\pkg{evenend}
-パッケージの組版」）に述べてある．使い方はマニュアル（\texttt{evenend-ja.pdf}）を
-参照されたい．マニュアルの「揃え方」と「仕組み」の節とは，内容は同じで，述べ方だけが違う．
+要請の意味と理由は，タイポグラフィ編（「\pkg{evenend}の組版」）に
+述べてある．使い方はマニュアルにある．マニュアルの「揃え方」と「仕組み」の節とは，述べ方が違う．
 
 長さはすべて段の上端から下向きに測る．記号が\TeX{}のどの概念（\cs{box}255，インサート，
 マークなど）にあたるかは，\ref{sec:formal-tex}節にまとめる．証明の一部は，定理証明支援系
 Lean 4でも確かめてある（\ref{sec:lean}節）．
 \end{evenendmulticols}
 
-\begin{evenendmulticols}[columnsep=2.5\zw,columnseprule=.4pt]{3}[\section{マクロタイポグラフィの要請}\label{sec:f-req}%
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}[\section{マクロタイポグラフィの要請}\label{sec:f-req}%
 段組の本文がページの途中で終わるとき，\LaTeX{}は左の段から詰めて組む（なりゆき）．
 evenendは，これを，各段の下端の揃った紙面に組み直す．このとき紙面に求めることを，
 観点ごとに挙げる．]
-\yousei{1}{構造}紙面の基準を動かさない．横の基準は段（段数，段幅，
-    段間），縦の基準は行の位置（1行目のベースラインから行送りごとの位置）である．
-\yousei{2}{版面}どの段も，版面の中で段組に使える高さを超えない．
-\yousei{3}{読む順序}本文の順を変えない．図表の番号の順を変えず，
-    図表を前の段へ動かさない．
+\yousei{1}{構造}基準を動かさない．横の基準は段（段数，段幅，
+    段間），縦の基準は行の位置（1行目のベースラインから行送りごと）である．
+\yousei{2}{版面}どの段も，版面で段組に使える高さに収まる．
+\yousei{3}{読む順序}本文の順を変えない．図表も番号順を変えず，
+    前の段へ動かさない．
 \yousei{4}{配置}脚注は，参照する箇所と同じ段の下端か，版面の下端に
     全幅で置く．上の図表は段の上端に，下の図表は段の下端に置く．
-\yousei{5}{釣り合い}中身のある最後の段を除いて，段の下端を1つの
-    位置に揃える．最後の段は，その位置より下に出ない．
-\yousei{6}{整列}段の下端は，目に見える下端で測る．下端を揃える
-    ために，本文の行を行の位置から動かさない．
+\yousei{5}{釣り合い}中身のある最後の段を除き，段の下端を1つの
+    位置に揃える．最後の段はそれを越えない．
+\yousei{6}{整列}段の下端は目に見える下端で測る．下端を揃えるのに，
+    本文の行を行の位置から動かさない．
 \yousei{7}{余白}段組をできるだけ低くして，余白を段組の下に
-    まとめる．高さを合わせるためのアキは，行間に入れず，本文と図表，本文と脚注の境に
+    まとめる．高さを合わせるアキは，行間でなく，本文と図表，本文と脚注の境に
     入れる．
 \yousei{8}{一貫性}図表は，\LaTeX{}が置いた段からなるべく動かさない．
-    ページの途中で段組を改めるときも，ほかのページを組み直すときも，同じ手順を使う．
+    ページの途中で段組を改めるときも，ページを組み直すときも，同じ手順を使う．
 \end{evenendmulticols}
 横の基準は，この文書の式には現れない．段幅と段間は初めに決まり，本文の行と図表は
 その幅で組み上がっているので，決め直すのは縦の方向だけである．以下では，材料の高さと，
@@ -151,7 +134,7 @@ evenendは，これを，各段の下端の揃った紙面に組み直す．こ�
 
 紙面の構造（M1）を，段数$N$，行送り$b$，1行目のベースラインの位置$\tau$で表す．行の位置は
 $\tau+\ell b$（$\ell=0,1,\dots$）である．版面（M2）は，段の高さ$H$で表す．段に入れる
-ものは，本文，段内フロート，脚注の3つで，これを材料と呼ぶ．
+本文，段内フロート，脚注の3つを材料と呼ぶ．
 
 \begin{stmt}[段組]{定義}\label{def:frame}
 段数を$N\ge 1$，段の高さを$H$，行送りを$b$（\cs{baselineskip}），1行目のベースラインの
@@ -252,26 +235,9 @@ $238\,\mathrm{pt}$で，上に段抜きのフロートがあり，下のアキ�
   \label{fig:ex-frame}
 \end{figure}
 
-\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{2}
-\begin{stmt}[材料]{例}\label{ex:material}
-例\ref{ex:frame}の段組に，次の材料を組む（図\ref{fig:ex-material}）．
-\begin{itemize}
-  \item 本文$T$は23行で，行の間のグルーは行送りだけとする．以下，番号は行だけに振り，
-    $T=(t_1,\dots,t_{23})$と書く．
-  \item 段内フロートは$F=(f_1)$の1つで，高さ$|f_1|=48\,\mathrm{pt}$（下のアキを含む．
-    $4b$にあたる），位置$\pi_1=\mbox{上}$である．\LaTeX{}は段1に置いた（$o_1=1$）．
-  \item 脚注は$\Phi=\{\varphi\}$の1つで，参照位置は3行目（$a(\varphi)=3$）である．
-    区切りの罫と上のアキを含めた塊の高さは$20\,\mathrm{pt}$とする．
-\end{itemize}
-本文の行の深さは，どの行も$d=3\,\mathrm{pt}$とする．
-\end{stmt}
-\columnbreak
-
-図\ref{fig:ex-material}で，本文$T$は23行を1本につないだもの，$f_1$は段内フロート，
-$\varphi$は3行目（\textdagger）に参照位置のある脚注である．
-
-\begin{zu}
-  \begin{tikzpicture}[alg,x=.7mm,y=-.18mm]
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.7mm,y=-.16mm]
     \exlines{0}{10}{23}
     \node[left=2pt] at (0,6.5) {$t_1$};
     \node[left=2pt] at (0,30.5) {$t_3$};
@@ -289,8 +255,25 @@ $\varphi$は3行目（\textdagger）に参照位置のある脚注である．
   \end{tikzpicture}
   \caption{例\ref{ex:material}の材料}
   \label{fig:ex-material}
-\end{zu}
+\end{figure}
+
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{2}
+\begin{stmt}[材料]{例}\label{ex:material}
+例\ref{ex:frame}の段組に，次の材料を組む（図\ref{fig:ex-material}）．
+\begin{itemize}
+  \item 本文$T$は23行で，行の間のグルーは行送りだけとする．以下，番号は行だけに振り，
+    $T=(t_1,\dots,t_{23})$と書く．
+  \item 段内フロートは$F=(f_1)$の1つで，高さ$|f_1|=48\,\mathrm{pt}$（下のアキを含む．
+    $4b$にあたる），位置$\pi_1=\mbox{上}$である．\LaTeX{}は段1に置いた（$o_1=1$）．
+  \item 脚注は$\Phi=\{\varphi\}$の1つで，参照位置は3行目（$a(\varphi)=3$）である．
+    区切りの罫と上のアキを含めた塊の高さは$20\,\mathrm{pt}$とする．
+\end{itemize}
+本文の行の深さは，どの行も$d=3\,\mathrm{pt}$とする．
+\end{stmt}
 \end{evenendmulticols}
+図\ref{fig:ex-material}で，本文$T$は23行を1本につないだもの，$f_1$は段内フロート，
+$\varphi$は3行目（\textdagger）に参照位置のある脚注である．
+
 
 \section{配置と読む順序}\label{sec:f-layout}
 
@@ -298,8 +281,9 @@ $\varphi$は3行目（\textdagger）に参照位置のある脚注である．
 切れ目で分けるだけにして順を変えず，フロートの割り振りには，番号の順を保つことと，前の
 段へ動かさないことを条件として課す．
 
-%% 調整：図4は，参照するページに入るように，3節の始めに置いてある
-\begin{figure}[tbp]
+%% 調整：図4は3節の始めに置く．3節の見出しの前に出ないよう，このページの上には置かず次のページの上へ送る
+\suppressfloats[t]
+\begin{figure}[t]
   \centering
   \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
       txt/.style={fill=black!18},fl/.style={fill=black!45}]
@@ -464,7 +448,7 @@ $o_1=1$なので，割り振りは$s(1)=1,2,3$の3つである（$S$の元は3�
 
 \begin{multicols}{2}
 \begin{stmt}[所要の高さ]{例}\label{ex:used}
-例\ref{ex:layout}の揃えた配置$k=(0,4,14,23)$の所要の高さを求める
+揃えた配置$k=(0,4,14,23)$（例\ref{ex:layout}）の所要の高さを求める
 （図\ref{fig:ex-used}）．$\ell$行の本文の高さは，1行目のベースラインまでの$\tau$と
 行送り$\ell-1$回分の和$\tau+(\ell-1)b$である．
 \begin{itemize}
@@ -616,6 +600,8 @@ $e_i=3$である．
   \label{fig:formal-even}
 \end{figure}
 
+%% ページの下端に2，3行だけ入るのを避ける（ここだけ下限を上げる）
+\premulticols=8\baselineskip
 \begin{multicols}{2}
 \begin{stmt}[揃った配置]{例}\label{ex:even}
 例\ref{ex:bottom}の配置は，下端$\beta=121\,\mathrm{pt}$で揃っている（図\ref{fig:ex-even}の左）．
@@ -632,6 +618,7 @@ $\beta=109$とするしかない．しかし$v_3=121>109$で，2に反する．�
 どの$\beta$でも揃っていない．
 \end{stmt}
 \end{multicols}
+\premulticols=50pt
 
 図\ref{fig:ex-even}の左は，下端$\beta$で揃った配置である．最後の段3は短くてよい．右は，
 途中の段2が1行分短い配置である．段2は本文だけの段で伸ばせないので，揃っていない
@@ -686,7 +673,6 @@ $\beta=109$とするしかない．しかし$v_3=121>109$で，2に反する．�
 \end{minipage}
 \par\addvspace{.5\baselineskip}
 
-\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{2}
 \begin{stmt}{注意}\label{rem:exist}
 行もフロートも分けられないので，(P4)を満たす配置があるとは限らない．また，(P1)は
 \LaTeX{}の配置$(k^0,s^0)$が$h=H$で満たすように見えるが，定義\ref{def:used}の切り上げの
@@ -695,10 +681,9 @@ $\beta=109$とするしかない．しかし$v_3=121>109$で，2に反する．�
 手順の中で定める．手順について証明できることと，証明しないことは，命題\ref{prop:main}と
 注意\ref{rem:noproof}に分けて述べる．
 \end{stmt}
-\end{evenendmulticols}
 
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}
 \komidashi{要請と条件の対応}
-\begin{evenendmulticols}[columnsep=2.5\zw,columnseprule=.4pt]{3}
 問題\ref{prob:main}の条件は，要請に次のように対応する．
 \begin{itemize}
   \item (P1)は版面（M2）．段の高さ$H$を超えない．
@@ -934,18 +919,16 @@ $h(s)$より低いものでは失敗することだけである．
     （図\ref{fig:formal-misaligned}）．
     \begin{enumerate}
       \item $v_N>\max_{i<N}v_i$（最右段がほかのどの段よりも高い）．
-      \item 本文だけの段の見かけの下端の最大を$\beta_T$として，後ろに中身のある途中の段で
-        $v_i<\beta_T-b/2$（途中の段が明らかに短い）．
+      \item 後ろに中身のある途中の段で，$v_i<\beta_T-b/2$（途中の段が明らかに短い）．
+        ここで$\beta_T$は，本文だけの段の見かけの下端の最大である．
       \item フロートまわりのグルーを縮めても，$v_i>\beta_T$となる段がある．
     \end{enumerate}
     揃わない配分なら，$h$を$h^*$から1ptずつ上げて$\mathrm{Fill}(s^*,h)$をやり直し，
     揃わない配分でなくなった最初の$h$を採る．$H$まで上げても見つからなければ，元の配置の
     ままとする．
   \item \kyocho{段を組む}．$\beta=\max_i v_i$とする．本文だけの段があり，ほかの段を
-    グルーの縮みで$\beta_T$に合わせられるなら，$\beta=\beta_T$とする（本文だけの段を基準に
-    する）．各段を，上のフロート，本文，下のフロート，脚注の順に積み，
-    高さ$\beta-e_i$の箱に組む（定義\ref{def:bottom}の$e_i$）．このとき，次の所に，無限に
-    伸びるグルーを入れる．
+    グルーの縮みで$\beta_T$に合わせられるなら，$\beta=\beta_T$とする（本文だけの段が基準）．各段を，上のフロート，本文，下のフロート，脚注の順に積み，
+    高さ$\beta-e_i$の箱に組む（定義\ref{def:bottom}の$e_i$）．無限に伸びるグルーを，次の所に入れる．
     \begin{enumerate}
       \item 段の脚注のある段：本文の後（下のフロートがあれば，その前）．脚注と下の
         フロートを箱の下端に付ける．
@@ -958,8 +941,8 @@ $h(s)$より低いものでは失敗することだけである．
     （実装は，$\beta$を揃えた段組の高さとして使う）．
   \item \kyocho{緩める}．どの候補も入り切らないときは，条件を1つ緩めて，手順1から
     やり直す．1回目は，脚注の塊を$b$の倍数に切り上げない（定義\ref{def:used}）．2回目は，
-    \opt{floatgrid}もやめる．それでも入り切らなければ，「揃えられない」と答える．このとき
-    \TeX{}側は，\LaTeX{}の配置$(k^0,s^0)$のままページを出力し，警告を出す．
+    \opt{floatgrid}もやめる．それでも入り切らなければ，「揃えられない」と答える．
+    \TeX{}側は，\LaTeX{}の配置$(k^0,s^0)$のまま出力し，警告する．
 \end{enumerate}
 \end{tejun}
 %% 調整：図12は，初めに参照する手順4の近くに出るように，手順の後に置いてある
@@ -1029,23 +1012,25 @@ $\beta=\beta_T$とするのは，すべての段で，$v_i$からフロートま
 \end{shoumei}
 \end{multicols}
 
+\evenendsetup{blockmin=8\baselineskip}
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}
 \komidashi{手順と要請の対応}
-\begin{evenendmulticols}[columnsep=2.5\zw,columnseprule=.4pt]{3}
 命題\ref{prop:main}の手順のそれぞれが，どの要請のためにあるかを記す．
 \begin{itemize}
-  \item 手順1から3は，余白（M7）と一貫性（M8）の折り合いである．段組が最も低くなる
-    割り振りを探すが，図表を余計に動かすのは，1行以上低くなるときだけにする．
-  \item 手順4は，釣り合い（M5）と整列（M6）の折り合いである．最も低い高さで分けた配置が
-    揃わないとき，行間を伸ばすのではなく，高さを上げて分け直す．余白（M7）を譲って，
+  \item 手順1から3は，余白（M7）と一貫性（M8）の折り合いである．最も低くなる
+    割り振りを探すが，図表を余計に動かすのは，1行以上低くなるときに限る．
+  \item 手順4は，釣り合い（M5）と整列（M6）の折り合いである．最も低い高さで分けて
+    揃わないとき，行間を伸ばさず，高さを上げて分け直す．余白（M7）を譲って，
     行の位置を守る．
   \item 手順5は，整列（M6）と余白（M7）のうち，アキの入れ場所を定める．本文だけの段を
     基準にして下端を決め，伸び縮みは図表のまわりのグルーに持たせる．無限に伸びるグルーを
-    入れる3つの場所は，どれも本文と脚注，本文と図表の境か，本文の末尾で，行間ではない．
+    入れる3か所は，本文と脚注，本文と図表の境か，本文の末尾で，行間ではない．
   \item 手順6は，入り切らないときに譲る順を定める．まず脚注の高さの切り上げを，次に
     フロートの前後の行の位置合わせをやめる．版面（M2）を守るために，整列（M6）の一部を
     譲る．
 \end{itemize}
 \end{evenendmulticols}
+\evenendsetup{blockmin=2\baselineskip}
 
 \begin{stmt}[段が揃うための条件]{命題}\label{prop:even}
 命題\ref{prop:main}の手順が返した配置と$\beta$について，次が成り立つ．
@@ -1267,7 +1252,9 @@ $\mathrm{Fill}$は\texttt{fill\_once}（段をまたぐフロートの脚注を�
 （\texttt{boxbalance}）は，フロートと脚注のない場合（$F=\Phi=\emptyset$）の同じ手順である．
 \end{stmt}
 
-\begin{evenendmulticols}[columnsep=2.5\zw,columnseprule=.4pt]{3}[\section{要請ごとに言えること}\label{sec:f-summary}%
+%% 見出しだけがページの下端に残るのを避ける
+\evenendsetup{blockmin=10\baselineskip}
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}[\section{要請ごとに言えること}\label{sec:f-summary}%
 \ref{sec:f-req}節の要請のそれぞれについて，手順が返した配置に言えることと，言えない
 ことをまとめる．]
 
@@ -1286,8 +1273,8 @@ $\mathrm{Fill}$は\texttt{fill\_once}（段をまたぐフロートの脚注を�
 フロートの割り振りは，つねに$S$の元である（補題\ref{lem:fill}の(P2)）．
 
 \komidashi{配置（M4）}
-脚注の置き場所は成り立つ（補題\ref{lem:fill}の(P3)）．\opt{footnote=page}のページでも，
-残した本文の脚注は，版面の下端の領域に収まる（\ref{sec:formal-apply}節）．図表の置き場所は，
+脚注の置き場所は成り立つ．補題\ref{lem:fill}の(P3)による．脚注を版面の下端に全幅で置く
+ときも，残した本文の脚注は，版面の下端の領域に収まる（\ref{sec:formal-apply}節）．図表の置き場所は，
 手順5の積み順で定まる．下の図表が段の下端に届くことは，釣り合いの項の条件による．
 
 \komidashi{釣り合い（M5）}
@@ -1318,6 +1305,7 @@ $\mathrm{Fill}$は\texttt{fill\_once}（段をまたぐフロートの脚注を�
 「乱数による網羅テスト」の節の試験で，組んだ結果を検査して確かめている．この順は，
 要請がぶつかったときに守る順でもある．
 \end{evenendmulticols}
+\evenendsetup{blockmin=2\baselineskip}
 
 以下の3つの節は，定式化と実装のつながりを述べる．記号と\TeX{}の概念の対応
 （\ref{sec:formal-tex}節），Leanによる証明の確認（\ref{sec:lean}節），モデルと実装の
@@ -1381,9 +1369,10 @@ $\mathrm{Fill}$は\texttt{fill\_once}（段をまたぐフロートの脚注を�
   \label{fig:formal-tex}
 \end{figure}
 
-\section{\TeX{}の概念との対応}\label{sec:formal-tex}
-
-\begin{multicols}{2}
+%% 調整：見出しの後に本文が2行入れば，そのページで段組を始める（大きくすると，見出しを置いた
+%% 後の残りが足りないとき，見出しだけがページの下端に残る）
+\premulticols=2\baselineskip
+\begin{multicols}{2}[\section{\TeX{}の概念との対応}\label{sec:formal-tex}]
 この文書の記号が，\TeX{}のどの概念にあたるかをまとめる．\LaTeX{}の段組では，\TeX{}の
 ページビルダが1段ごとに出力ルーチン（\cs{output}）を呼ぶ．ページビルダは，主垂直リストの
 うち改ページの位置までを\cs{box}255に入れ，その中のインサート（\cs{insert}）を種類ごとの
@@ -1401,6 +1390,7 @@ $a(\varphi)$）は，\TeX{}の側には残らない．そこでevenendは，\cs{
 付ける．印は\cs{box}255に残り，本文と一緒に段に分かれるので，印の入った段がその脚注の
 段になる．マーク（\cs{mark}）も\cs{box}255に残る要素で，本文と一緒に段に入る．
 \end{multicols}
+\premulticols=50pt
 
 図\ref{fig:formal-tex}で，ページビルダは，主垂直リストの改ページの位置までを
 \cs{box}255に入れ，インサートを\cs{box}\cs{footins}へ移し，残りを最近の寄与に残して，
@@ -1413,9 +1403,7 @@ $a(\varphi)$を知る．改ページの位置のペナルティとグルーは�
 概念ごとの対応を，次に示す．各項は，\TeX{}の概念，この文書の記号（矢印の右），evenendの
 扱いの順である．
 
-%% \smallの字（9pt）で23字の段幅になるように，段間を26ptにする
-\begin{evenendmulticols}[columnsep=26pt]{2}
-\small
+%% 命令名が多いので1段で組む
 \taiou{出力ルーチン（\cs{output}）}{手順を行う場所}
   段を取り込むのは，\LaTeX{}の\cs{@makecol}の直前である．ページの最後の段で揃える
   ために，\cs{@outputdblcol}を置き換える．
@@ -1456,8 +1444,8 @@ $a(\varphi)$を知る．改ページの位置のペナルティとグルーは�
   本文と一緒に段に入る．ページを出力するときに，ページの本文から読む順に集め，
   1段組と同じ方法で柱の情報を更新する．
 \taiou{\cs{firstmark}，\cs{botmark}，\cs{topmark}}{―}
-  \LaTeX{} 2025-06-01より前の版では，集めたマークを\cs{vsplit}して，\cs{splitfirstmark}と
-  \cs{splitbotmark}から作る．
+  \LaTeX{} 2025-06-01より前の版では，集めたマークを\cs{vsplit}で分けて作る
+  （\cs{splitfirstmark}と\cs{splitbotmark}を使う）．
 \taiou{\cs{vadjust}}{行の直後の要素}
   脚注の印と，段落の途中の\cs{columnbreak}のペナルティに使う．
 \taiou{whatsit（\cs{special}，\cs{write}など）}{$T$の要素（高さ0）}
@@ -1466,13 +1454,13 @@ $a(\varphi)$を知る．改ページの位置のペナルティとグルーは�
   \TeX{}のインサートではない．\LaTeX{}が箱レジスタに入れ，リスト（\cs{@toplist}，
   \cs{@botlist}，\cs{@deferlist}，\cs{@dbltoplist}）で持つ．evenendは，段を取り込むときに
   リストから箱の写しを取る．
-\end{evenendmulticols}
+\par
 
-\evenendcolumns{2}
+%% ここから終わりまでは，ファイル名とLeanの名前が多いので1段で組む
 \section{Leanによる確認}\label{sec:lean}
 
 この文書の例，補題，命題の一部は，定理証明支援系Lean 4で書き直し，証明が通ることを
-確かめてある．Leanのファイルは，配布物の\texttt{lean/}にある．\texttt{lean/check.sh}で，
+確かめてある．Leanのファイルは，リポジトリ（\url{https://github.com/yuw/texmf-evenend}）の\texttt{lean/}にある．\texttt{lean/check.sh}で，
 すべてをまとめて確かめられる．
 
 Leanで確かめているのは，この文書に書いた手順（モデル）が，書いた性質を持つことである．
@@ -1487,11 +1475,8 @@ Leanで確かめているのは，この文書に書いた手順（モデル）�
 文とLeanの定理の対応を，次に示す．各項は，この文書の文，Leanのファイルと定理（矢印の右），
 モデルでの扱いの順である．
 
-%% \smallの字（9pt）で23字の段幅になるように，段間を26ptにして段組を改める
-\evenendcolumns[columnsep=26pt]{2}
-{\small
 \taiou{例\ref{ex:frame}から例\ref{ex:even}}{\texttt{Example.lean}}
-  例の数値（所要の高さ，見かけの下端，揃う配置と揃わない配置）を，定義のとおりに計算して
+  例の数値（所要の高さ，見かけの下端，揃う配置と揃わない配置）を，定義どおり計算して
   確かめる．
 \taiou{補題\ref{lem:minh}}{\texttt{MinH.lean}：\texttt{bisect\_ok}，\texttt{bisect\_steps}，\texttt{scan\_ok}，\texttt{minH\_spec}，\texttt{minH\_isSome}}
   $\mathrm{Fill}$の成否を，任意の述語とする（単調とは仮定しない）．二分法の回数は，区間の
@@ -1534,8 +1519,8 @@ Leanで確かめているのは，この文書に書いた手順（モデル）�
   結果は，3回の試みのどれかの結果である．3回とも失敗したときだけ「揃えられない」．
 \taiou{命題\ref{prop:main}の手順の全体と(i)}{\texttt{Balance.lean}：\texttt{balance\_spec}，\texttt{balance\_isSome}，\texttt{procedure\_spec}，\texttt{procedure\_none}}
   手順1から6を1つの関数につなぐ．返す配置は，候補のどれかの$s$と$h\le H$での
-  $\mathrm{Fill}$の結果である．「揃えられない」と答えるのは，3つの緩め方のどれでも，
-  どの候補も$H$に入り切らないときだけである．
+  $\mathrm{Fill}$の結果である．「揃えられない」と答えるのは，どの緩め方でも，
+  どの候補も$H$に入り切らないときに限る．
 \taiou{命題\ref{prop:main}の(i)}{\texttt{Whole.lean}：\texttt{whole\_spec}，\texttt{whole\_none}}
   手順の全体の$\mathrm{Fill}$に，\texttt{Fill.lean}の手順を代入する．返す配置は，ある
   緩め方での所要の高さについて，(P1)から(P3)を満たす．仮定は，\cs{vsplit}の性質だけで
@@ -1560,9 +1545,7 @@ Leanで確かめているのは，この文書に書いた手順（モデル）�
 \taiou{\ref{sec:formal-apply}節}{\texttt{Page.lean}：\texttt{block\_height}，\texttt{loop\_inv}}
   段組を改めるときの高さの勘定．\opt{footnote=page}のくり返しでは，採った結果の脚注が
   つねに領域$\Psi$に収まる（何回で打ち切っても成り立つ）．
-\par}
-
-\evenendcolumns{2}
+\par
 
 手順が止まることは，Leanでは定義そのものが保証する．Leanの関数は，必ず止まる形（回数の
 上限を引数に持つ再帰）でしか定義できないからである．
@@ -1579,7 +1562,7 @@ Leanで確かめているのは，この文書に書いた手順（モデル）�
 
 Leanの証明は，モデルについてのものである．モデルが\texttt{evenend.lua}と\TeX{}の動作に
 合っているかは，別に確かめる．乱数による試験は，組んだ結果が性質を満たすかを見る．
-ここでは，それとは別の4つの方法を述べる．どれも，回帰試験の全部（\texttt{test/all.sh}）に
+ここでは，それとは別の4つの方法を述べる．どれも，リポジトリの回帰試験の全部（\texttt{test/all.sh}）に
 入っている．
 
 \komidashi{仮定を，組むたびに確かめる}
@@ -1597,7 +1580,7 @@ Leanの証明は，モデルについてのものである．モデルが\texttt
     伸び縮みの和が，モデルの値と一致する．無限に伸びるグルーが2種類以上ある箱と，無限に
     縮むグルーのある箱は，モデルの範囲の外なので，数だけを数える．
 \end{itemize}
-乱数による試験と固定のテスト文書は\opt{debug}で組むので，これらの試験のすべてが，仮定の
+乱数による試験と固定のテスト文書は\opt{debug}で組むので，どの試験も仮定の
 検査を兼ねる．
 
 \komidashi{\TeX{}の原始機能を，格子状の入力で比べる}
@@ -1628,9 +1611,9 @@ Leanの証明は，モデルについてのものである．モデルが\texttt
     下端．
 \end{itemize}
 実装は，長さをsp（$1/65536\,\mathrm{pt}$）の整数で持ち，比較に小さな余裕（0.01pt）を
-持たせている．再生には，刻みの半分と余裕を引数に加えた関数を使う．刻みの半分を1，余裕を
+持たせる．再生には，刻みの半分と余裕を引数に加えた関数を使う．刻みの半分を1，余裕を
 0としたときに，\texttt{Select.lean}と\texttt{Misaligned.lean}の関数と一致することは，
-\texttt{Replay.lean}（\texttt{selectS\_one}，\texttt{misE\_zero}）で証明してある．
+\texttt{Replay.lean}（\texttt{selectS\_one}，\texttt{misE\_zero}）で証明した．
 
 \komidashi{実装の純粋な計算を，小さな範囲の入力のすべてで比べる}
 \texttt{evenend.lua}の計算のうち，\TeX{}の状態に触れないものは，\texttt{evenend.pure}の
@@ -1661,14 +1644,14 @@ Leanの証明は，モデルについてのものである．モデルが\texttt
     仮定を「捨てられる要素のほかは，順を変えず，何も失わない」に改め，補題\ref{lem:fill}の
     証明とLeanの定理を直した．
   \item \LuaTeX-jaは，箱を組むたびに，組方向の印（whatsit）を並びの先頭に入れたり，
-    先頭へ移したりする．本文の中身ではないので，\cs{vsplit}の検査では，whatsitの位置と，
+    先頭へ移したりする．本文ではないので，\cs{vsplit}の検査では，whatsitの位置と，
     この印の出し入れを問わない．
   \item \LuaTeX{}は，\cs{vsplit}の残りの箱の深さを\cs{maxdepth}で抑え，超えた分を高さに
     移す．\texttt{evenend.lua}は，残りの並びを組み直して測るので，これに影響されない．
 \end{itemize}
 
 \komidashi{確かめていないこと}
-次のものは，照らし合わせの対象にしていない．これらは，乱数による試験が，組んだ結果で
+次は，照らし合わせていない．乱数による試験が，組んだ結果で
 確かめる．
 \begin{itemize}
   \item 所要の高さと見かけの下端の測り方（\texttt{evenend.lua}が段の並びから求める値が，

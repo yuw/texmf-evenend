@@ -1,0 +1,2006 @@
+%% evenend-en.tex: the manual of the evenend package (English version of evenend-ja.tex)
+%% Run LuaLaTeX three times. Typeset the samples (evenend-sample.pdf,
+%% evenend-sample-column.pdf and the others) first.
+%% This document itself is set with evenend (it starts in three columns and changes
+%% between three, two and one columns at section boundaries).
+\documentclass[twocolumn,paper=a4,fontsize=10pt,line_length=25zw]{jlreq}
+\usepackage{graphicx}
+\usepackage{array}
+%% The text area is 52 zw wide (line_length=25zw). Three columns: column gap 2 zw,
+%% column rule 0.4pt (columns of 16 zw). Two columns: column gap 2 zw, no column rule
+%% (columns of 25 zw).
+\setlength\columnsep{2\zw}
+\setlength\columnseprule{.4pt}
+\usepackage[columns=3]{evenend}
+\newcommand\sandan{\evenendcolumns[columnsep=2\zw,columnseprule=.4pt]{3}}
+\newcommand\nidan{\evenendcolumns[columnsep=2\zw,columnseprule=0pt]{2}}
+\newcommand\ichidan{\evenendcolumns{1}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\tikzset{
+  alg/.style={font=\small,>={Stealth[length=5pt]},node distance=5mm and 9mm},
+  proc/.style={draw,rounded corners=2pt,align=left,inner sep=4pt,text width=#1},
+  proc/.default=11\zw,
+  cond/.style={draw,chamfered rectangle,chamfered rectangle xsep=6pt,align=center,inner sep=3pt,text width=#1},
+  cond/.default=9\zw,
+  term/.style={draw,rounded corners=8pt,align=center,inner sep=4pt,text width=#1},
+  term/.default=9\zw,
+  lab/.style={font=\footnotesize,inner sep=1.5pt},
+}
+\usetikzlibrary{shapes.misc}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={evenend},pdfauthor={Yuwsuke Kieda}}
+
+%% Logos (defined here unless the class or a package defines them)
+\providecommand\LuaTeX{Lua\TeX}
+\providecommand\LuaLaTeX{Lua\LaTeX}
+%% Command names, option names and file names (\texttt) are not broken across lines
+%% (not even after a hyphen)
+\NewCommandCopy\evdocorigtexttt\texttt
+\DeclareRobustCommand\texttt[1]{\mbox{\evdocorigtexttt{#1}}}
+%% Log messages: may be broken between words
+\newcommand\msg[1]{\evdocorigtexttt{#1}}
+\newcommand\cs[1]{\texttt{\textbackslash #1}}
+\newcommand\opt[1]{\texttt{#1}}
+%% Code examples: \begin{code} ... \end{code}
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\DefineVerbatimEnvironment{code}{Verbatim}
+  {fontsize=\small,frame=leftline,framerule=1pt,rulecolor=\color{black!25},
+   xleftmargin=2\zw,framesep=1\zw}
+%% Subsection headings: many of them take two lines in a column. With the default
+%% two-line gyou-dori a two-line heading has no space around it, so one line is added
+%% before the heading (not at the top of a column).
+\ModifyHeading{subsection}{lines=2,before_lines=1}
+%% Width of the samples: the same size in a column and in the full width
+\newlength\evsw \setlength\evsw{17.6\zw}
+%% Pages of the option samples (evenend-sample-options.pdf): read from
+%% evenend-sample-options.pg, which is written when the samples are typeset
+\makeatletter\InputIfFileExists{evenend-sample-options.pg}{}{}\makeatother
+\newcommand\optpage[2][\evsw]{%
+  \fbox{\includegraphics[page=\csname evs@#2\endcsname,width=#1]{evenend-sample-options.pdf}}}
+%% Two samples side by side with a description under each:
+%% \optpair{sample A}{description A}{sample B}{description B}
+\newcommand\optpair[5][\evsw]{%
+  \begin{tabular}{@{}c@{\hspace{2\zw}}c@{}}
+    \optpage[#1]{#2} & \optpage[#1]{#4} \\[.3\baselineskip]
+    \small #3 & \small #5
+  \end{tabular}}
+%% Package names are not broken across lines
+\newcommand\pkg[1]{\mbox{\textsf{#1}}}
+\hyphenation{evenend gyou-dori multi-col tcolor-box}
+%% Names of figures and tables
+\renewcommand\figurename{Figure }
+\renewcommand\tablename{Table }
+%% Emphasis
+\newcommand\kyocho[1]{\emph{#1}}
+%% Line breaking of English text in narrow columns
+\tolerance=2000
+\emergencystretch=2.5em
+\hbadness=3000
+\frenchspacing
+%% The note on floatgrid (it applies only to the columns built by evenend)
+\newcommand\fgnote{%
+  \par
+  \opt{floatgrid} applies \kyocho{only to the columns built by evenend}. When evenend
+  rebuilds columns (the balanced last page and the blocks; with \opt{footnote=page},
+  every page), evenend itself puts the lines on the line grid, so \pkg{gyoudori} is not
+  needed (section~\ref{sec:gyoudori}). Conversely, it does not apply to the columns
+  that evenend does not build (the full pages that \LaTeX{} builds as usual with
+  \opt{footnote=column}). Such pages are reported by \opt{gridreport}
+  (section~\ref{sec:opt-gridreport}).
+  \par}
+%% Mark for the descriptions that hold only when gyoudori is used together
+%% (section \ref{sec:gyoudori})
+\newcommand\gydep{\textsf{\small [with \pkg{gyoudori}]}}
+
+\title{\pkg{evenend}\\[.5\baselineskip]
+  \large Balancing the columns on the last page of multi-column text}
+\author{Yuwsuke Kieda}
+\date{v20261209.0}
+
+\begin{document}
+\maketitle
+
+\section{Overview}
+
+%% Figure 1 is declared first so that it is placed at the bottom of the first page
+\begin{spanfigure}[b]{2}
+  \centering
+  \fbox{\includegraphics[page=2,width=.46\linewidth]{evenend-sample.pdf}}\hfill
+  \fbox{\includegraphics[page=2,width=.46\linewidth]{evenend-sample-column.pdf}}
+  \caption{Balanced last pages}
+  \label{fig:sample}
+\end{spanfigure}
+
+\pkg{evenend} is a package for \LuaLaTeX{} that balances the columns on the last page
+of a document set in the multi-column mode of \LaTeX{} (\cs{twocolumn}), so that the
+bottoms of the columns are even. Its purpose is the same as that of \pkg{flushend}
+(\pkg{sttools}), but it also handles the following.
+\begin{itemize}
+  \item Three or more columns (with \opt{columns=3} and so on).
+  \item Column floats (including those in the rightmost column) and full-width floats
+    (at the top, and at the bottom with \pkg{stfloats}).
+  \item Footnotes. By default the footnotes are set in the full width of the text area
+    and placed at the bottom of the text area, as \pkg{multicol} does. They can also be
+    placed at the bottom of each column. On the last page a footnote moves with its
+    reference when the reference moves to another column, and a footnote that was
+    split across columns is joined again.
+  \item A change of the number of columns in the middle of a page (from two to three
+    columns, and so on). The column sets before each change are balanced as well.
+\end{itemize}
+
+With some numbers of lines only the rightmost column is shorter. For example, 31 lines
+in two columns give 16 and 15 lines. The bottoms of the other columns are even.
+
+Figure~\ref{fig:sample} shows two balanced last pages. On the left the footnotes are set
+in the full width at the bottom of the text area (\opt{footnote=page}, the default); on
+the right they are placed at the bottom of each column
+(\opt{footnote=column})\footnote{The samples are \texttt{evenend-sample.tex} and
+\texttt{evenend-sample-column.tex}. All the samples in this manual are set in Japanese,
+with \pkg{jlreq} on A6 paper at 8pt, and are shown in the same size
+(figure~\ref{fig:sample} is smaller because it is a figure spanning two of the three
+columns).}. On the right each footnote is in the column of its reference.
+
+\nidan
+\section{Requirements}
+
+\begin{itemize}
+  \item \LuaLaTeX{} (the package does not work with p\LaTeX{}, up\LaTeX{} or
+    pdf\LaTeX{}). \LaTeX{} \mbox{2024-11-01} or later is required\footnote{Tested with
+    \TeX{} Live 2025 (\LaTeX{} \mbox{2024-11-01}, \LuaTeX{} 1.21) and \TeX{} Live 2026
+    (\LaTeX{} \mbox{2026-06-01}, \LuaTeX{} 1.24).}.
+  \item The running heads follow the mark mechanism that changed in \LaTeX{}
+    \mbox{2025-06-01}; with earlier releases, \cs{firstmark} and \cs{botmark} are
+    supplied from the marks of the whole page (section~\ref{sec:marks}).
+  \item The standard multi-column mode of \LaTeX{}. Loading the package enters this
+    mode even without the class option \opt{twocolumn} (section~\ref{sec:twocolumn}).
+    The \texttt{multicols} environment of \pkg{multicol} is not handled.
+  \item Tested with \pkg{jlreq}, \pkg{ltjsclasses} and \pkg{article} (horizontal
+    writing only).
+\end{itemize}
+
+\section{Installation}
+
+Put \texttt{evenend.sty} and \texttt{evenend.lua} in \texttt{tex/lualatex/evenend/} of
+a TEXMF tree. The GitHub repository
+\href{https://github.com/yuw/texmf-evenend}{\texttt{yuw/texmf-evenend}} has the form of
+a TEXMF tree, so the directory you obtained can be used as TEXMFHOME as it is.
+\begin{code}
+export TEXMFHOME=/path/to/texmf-evenend
+\end{code}
+
+\section{Usage}
+
+Just load the package in the preamble; the page at the end of the document
+(\verb|\end{document}|) and the page just before \cs{onecolumn} are balanced.
+\begin{code}
+\documentclass[twocolumn]{jlreq}
+\usepackage[footnote=column]{evenend}
+\end{code}
+A document without the class option \opt{twocolumn} also enters the multi-column mode
+when the package is loaded. However, if the class has this option, it is better to
+give it (section~\ref{sec:twocolumn}).
+
+\subsection{Options}
+
+Table~\ref{tab:options} lists the options.
+
+\begin{table*}[tb]
+  \centering
+  \begin{tabular}{llll}
+    \hline
+    Key & Value & Default & Meaning \\
+    \hline
+    \opt{columns} & integer & \opt{2} & number of columns (only when loading) \\
+    \opt{footnote} & \opt{page} / \opt{column} & \opt{page} & where the footnotes are placed \\
+    \opt{onecolumn} & boolean & \opt{true} & also balance the page just before \cs{onecolumn} \\
+    \opt{enable} & boolean & \opt{true} & balance the page at the end of the document \\
+    \opt{blockskip} & length & \verb|2\baselineskip| & distance between the lines around a change of columns \\
+    \opt{blockgap} & length & empty & space around a change of columns \\
+    \opt{blockmin} & length & \verb|5\baselineskip| & minimum height to continue on the page after a change \\
+    \opt{headingskip} & \opt{column} / \opt{block} & \opt{column} & space above a heading (after a change) \\
+    \opt{spanfootnote} & \opt{above} / \opt{bottom} & \opt{above} & order of a column-spanning bottom float and the footnotes \\
+    \opt{floatgrid} & boolean & \opt{true} & keep the lines around floats on the line grid$^{\ast}$ \\
+    \opt{gridreport} & \opt{summary} etc. & \opt{summary} & report of the pages where \opt{floatgrid} does not apply \\
+    \opt{debug} & boolean & \opt{false} & write the heights of the columns etc. to the log \\
+    \hline
+  \end{tabular}\\[.3\baselineskip]
+  \small $^{\ast}$\,\kyocho{applies only to the columns built by evenend} (\pkg{gyoudori} is not needed; section~\ref{sec:opt-floatgrid})
+  \caption{Options}
+  \label{tab:options}
+\end{table*}
+
+\begin{description}
+  \item[\opt{columns}] The number of columns. With three or more, the column width is
+    $(\cs{textwidth}-(N-1)\cs{columnsep})/N$, where $N$ is the number of columns.
+    It can be given only when loading the package.
+  \item[\opt{footnote}] With \opt{page}, the footnotes are set in the full width of the
+    text area and placed at the bottom of the text area on every page (as in
+    \pkg{multicol}). With \opt{column}, a footnote is placed at the bottom of the
+    column of its reference, and on the last page the bottoms of the columns including
+    the footnotes are even (section~\ref{sec:opt-footnote}).
+  \item[\opt{onecolumn}] When \cs{onecolumn} ends the multi-column text, the page just
+    before it is balanced as well (section~\ref{sec:opt-onecolumn}).
+  \item[\opt{enable}] If false, the page at the end of the document is not balanced
+    (the same as \cs{raggedend}; section~\ref{sec:opt-enable}).
+  \item[\opt{blockskip}] The baseline-to-baseline distance from the last line of the
+    preceding column set to the first line of the following one when
+    \cs{evenendcolumns} changes the number of columns
+    (section~\ref{sec:opt-blockskip}).
+  \item[\opt{blockgap}] The space from the bottom of the preceding column set to the
+    top of the following one (above the \cs{topskip} of its first line), measured as
+    \cs{multicolsep} of \pkg{multicol}. If not empty, it is used instead of
+    \opt{blockskip}, and the space is not enlarged to fit the line grid. The
+    \texttt{multicols} environment sets this value from \cs{multicolsep}
+    (section~\ref{sec:multicol}).
+  \item[\opt{blockmin}] After a change of the number of columns, if the height left on
+    the page is smaller than this, the page is broken there
+    (section~\ref{sec:opt-blockmin}).
+  \item[\opt{headingskip}] How the space above a heading is treated when the column
+    set after a change begins with the heading (section~\ref{sec:opt-headingskip}).
+  \item[\opt{spanfootnote}] With \opt{footnote=column}, whether the footnotes of a
+    column with a column-spanning float at the bottom are placed above or below the
+    float (section~\ref{sec:opt-spanfootnote}).
+  \item[\opt{floatgrid}] \kyocho{Only in the columns built by evenend}, the lines of
+    the main text around a float without gyou-dori are put on the line grid
+    (section~\ref{sec:opt-floatgrid}).
+  \item[\opt{gridreport}] How to report the pages where \opt{floatgrid} does not apply
+    (the pages that evenend does not build) and the lines after a float are off the
+    line grid (section~\ref{sec:opt-gridreport}).
+  \item[\opt{debug}] Writes the height of the balanced columns and the heights of the
+    main text, floats and footnotes of each column to the log. In addition, what the
+    model of the formalization assumes is checked at every run, and a line beginning
+    with ``\msg{evenend: model violation:}'' is written to the log if something does
+    not agree (see the section on comparing the model with the implementation in the
+    formalization document). The typeset result does not change.
+\end{description}
+
+The keys other than \opt{columns} can also be changed in the document with
+\cs{evenendsetup}.
+
+%% The names in the list of commands are long, so this part is set in two columns
+\subsection{Commands}
+
+\begin{description}
+  \item[\cs{evenend}, \cs{raggedend}] Switch whether the page at the end of the
+    document is balanced.
+  \item[\cs{evenendclearpage}] Balances the current page and then breaks the page.
+    Use it at the end of a chapter and the like.
+  \item[\cs{evenendcolumns}\texttt{[}\textit{key}\texttt{=}\textit{value}\texttt{]\{}\textit{columns}\texttt{\}}]
+    Changes the number of columns from that point (section~\ref{sec:switch}). The
+    number may also be 1. The optional argument gives the column gap and the column
+    rule for that column set only (section~\ref{sec:colsep}).
+  \item[\cs{evenendcolumns*}\texttt{\{}\textit{columns}\texttt{\}}] Changes the number
+    of columns but does not balance the preceding block (the columns stay as \LaTeX{}
+    filled them from the top).
+  \item[\cs{columnbreak}] Breaks the column there (section~\ref{sec:multicol}).
+  \item[\cs{flushcolumns}, \cs{raggedcolumns}] Choose whether the columns are stretched
+    to the column height or set at their natural height (for the columns of the
+    \texttt{multicols} environment, as in \pkg{multicol}; section~\ref{sec:multicol}).
+  \item[\cs{evenendifpageempty}\texttt{\{}\textit{true}\texttt{\}\{}\textit{false}\texttt{\}}]
+    Executes \textit{true} if the page is empty and \textit{false} otherwise. When the
+    number of columns changes, evenend stacks the column sets so far at the top of the
+    page, so the page is not empty if there is a stacked column set, even when
+    \cs{pagetotal} is 0.
+  \item[\cs{evenendnewpage}] Breaks the page, also on a page that has only stacked
+    column sets (\cs{newpage} does nothing when the page has no material).
+  \item[\texttt{spanfigure}, \texttt{spantable} environments] Column floats spanning
+    some of the columns (section~\ref{sec:span}).
+  \item[\cs{evenendsetup}\texttt{\{}\textit{key}\texttt{=}\textit{value}\texttt{\}}]
+    Changes the options.
+\end{description}
+
+
+\subsection{The multi-column mode and the class option}\label{sec:twocolumn}
+
+\pkg{evenend} works in the multi-column mode of \LaTeX{}, which \cs{twocolumn}
+enters. A document without the class option \opt{twocolumn} also enters this mode
+when \pkg{evenend} is loaded. The package can be used with a class that has no
+\opt{twocolumn} option, too.
+\begin{code}
+\documentclass{jlreq}
+\usepackage[columns=3]{evenend}
+\end{code}
+\begin{itemize}
+  \item The number of columns is given by \opt{columns} (2 by default). The class
+    option \opt{twocolumn} means ``use the multi-column mode'' and is written in the
+    same way when the number of columns is not 2.
+  \item For a document set in one column (one that uses only column sets inside boxes,
+    or one that uses the \texttt{multicols} environment in the main text), load the
+    package with \opt{columns=1} (section~\ref{sec:multicol}).
+  \item For a document that begins in one column and becomes multi-column later, write
+    \cs{onecolumn} at the beginning (and \cs{twocolumn} where the columns begin).
+  \item If the class has the \opt{twocolumn} option, it is better to give it, because
+    the class may decide a text area for multi-column text when it is loaded
+    (\pkg{article} and \pkg{ltjsclasses} change the width of the text area and so on;
+    \pkg{jlreq} gives the same result). Without it, the text area of the class for one
+    column is kept and the line length is divided by the number of columns and the
+    column gap.
+  \item If the class or another package decides again between one column and
+    multi-column after \pkg{evenend} is loaded, that decision holds (for example, when
+    a class loads \pkg{evenend} and processes its options afterwards).
+  \item Before v20261124.2 the mode was not entered automatically. A document that
+    loaded the package with neither \opt{twocolumn} nor \opt{columns} (and was set in
+    one column) is now set in two columns. To keep one column, write \opt{columns=1}.
+\end{itemize}
+
+%% The column set is renewed at the section boundary (still two columns; the bottom of
+%% the preceding section is balanced)
+\nidan
+\section{Details of the options}\label{sec:options}
+
+The differences made by each option are shown with samples that set the same
+material. The samples are \texttt{evenend-sample-options.tex}, an A6 document in two
+columns in which the options are changed with \cs{evenendsetup}.
+
+\subsection{\opt{footnote}: where the footnotes are placed}\label{sec:opt-footnote}
+
+With \opt{footnote=page} (the default), as in \pkg{multicol}, the footnotes are not
+divided into columns but set in the full width of the text area and placed at the
+bottom of the text area on every page (figure~\ref{fig:opt-footnote}, top). The column
+height is the text area minus the footnote area of that page (\cs{skip}\cs{footins},
+the footnote rule and the footnotes). On the last page the space is left below the
+balanced columns, and the footnotes are placed at the bottom of the text area.
+
+With \opt{footnote=column}, as in the two-column mode of \LaTeX{}, a footnote is
+placed at the bottom of the column of its reference (figure~\ref{fig:opt-footnote},
+bottom). On the last page the bottoms of the columns including the footnotes are even.
+This manual is set with \opt{footnote=page}. For a document set with
+\opt{footnote=column}, see the typography document
+(\texttt{evenend-typography-en.pdf}).
+
+\begin{figure*}[tbp]
+  \centering
+  \optpair{footnote-page}{first page}{footnote-page2}{last page}\\[.5\baselineskip]
+  \small\opt{footnote=page} (default)\\[\baselineskip]
+  \optpair{footnote-column}{first page}{footnote-column2}{last page}\\[.5\baselineskip]
+  \small\opt{footnote=column}
+  \caption{\opt{footnote}: where the footnotes are placed}
+  \label{fig:opt-footnote}
+\end{figure*}
+
+\subsection{\opt{onecolumn}: the page just before \cs{onecolumn}}\label{sec:opt-onecolumn}
+
+With \opt{onecolumn=true} (the default), when \cs{onecolumn} ends the multi-column
+text, the columns of the page just before it are balanced. With \opt{onecolumn=false}
+they are not balanced and stay as \LaTeX{} set them (filled from the left column;
+figure~\ref{fig:opt-onecolumn}).
+
+\begin{figure*}[tbp]
+  \centering
+  \optpair{onecolumn-true}{\opt{onecolumn=true} (default)}{onecolumn-false}{\opt{onecolumn=false}}
+  \caption{\opt{onecolumn}: the page just before \cs{onecolumn}}
+  \label{fig:opt-onecolumn}
+\end{figure*}
+
+\subsection{\opt{enable}: the page at the end of the document}\label{sec:opt-enable}
+
+With \opt{enable=true} (the default), the columns of the page at the end of the
+document are balanced. With \opt{enable=false} (the same as \cs{raggedend}) they are
+not (figure~\ref{fig:opt-enable}). \cs{evenend} turns balancing on again. A page
+balanced by \cs{evenendclearpage} is balanced regardless of this setting (the left of
+the figure shows the same balancing as at the end of the document, done with
+\cs{evenendclearpage}).
+
+\begin{figure*}[tbp]
+  \centering
+  \optpair{enable-true}{\opt{enable=true} (default)}{enable-false}{\opt{enable=false}}
+  \caption{\opt{enable}: the page at the end of the document}
+  \label{fig:opt-enable}
+\end{figure*}
+
+\subsection{\opt{blockskip}: the space between column sets}\label{sec:opt-blockskip}
+
+When \cs{evenendcolumns} changes the number of columns, the baseline-to-baseline
+distance from the last line of the preceding column set (block) to the first line of
+the following one is \opt{blockskip} (\verb|2\baselineskip| by default;
+figure~\ref{fig:opt-blockskip}). The space may be enlarged by less than one line so
+that the rest of the page ends on the line grid (section~\ref{sec:switch}).
+
+\begin{figure*}[tbp]
+  \centering
+  \optpair{blockskip-2}{\opt{blockskip=2\string\baselineskip} (default)}%
+    {blockskip-4}{\opt{blockskip=4\string\baselineskip}}
+  \caption{\opt{blockskip}: between the column sets at a change of the number of columns}
+  \label{fig:opt-blockskip}
+\end{figure*}
+
+\subsection{\opt{blockmin}: the minimum height to continue after a change}\label{sec:opt-blockmin}
+
+After a change of the number of columns, if the height left on the page is smaller
+than \opt{blockmin} (\verb|5\baselineskip| by default), the page is broken there and
+the new number of columns starts on the next page. In figure~\ref{fig:opt-blockmin},
+more than 5 and fewer than 12 lines are left on the page after a two-column block; on
+the left (the default) three columns continue in the rest, and on the right
+(\verb|12\baselineskip|) the page is broken.
+
+\begin{figure*}[tbp]
+  \centering
+  \optpair{blockmin-5}{\opt{blockmin=5\string\baselineskip} (default)}%
+    {blockmin-12}{\opt{blockmin=12\string\baselineskip}}
+  \caption{\opt{blockmin}: when little height is left after a change of the number of columns}
+  \label{fig:opt-blockmin}
+\end{figure*}
+
+\subsection{\opt{headingskip}: the space above a heading}\label{sec:opt-headingskip}
+
+When the column set after a change begins with a heading, with
+\opt{headingskip=column} (the default) the distance between the column sets is always
+\opt{blockskip}, and the space above the heading is inside the first column, where the
+heading is (the first lines of the other columns begin at the top of the column set).
+With \opt{headingskip=block}, the columns are set in the same way, and the whole
+column set is lowered by the space above the heading
+(figure~\ref{fig:opt-headingskip}; see section~\ref{sec:headingskip} for details).
+
+\begin{figure*}[tbp]
+  \centering
+  \optpair{headingskip-column}{\opt{headingskip=column} (default)}%
+    {headingskip-block}{\opt{headingskip=block}}
+  \caption{\opt{headingskip}: when the column set after a change begins with a heading}
+  \label{fig:opt-headingskip}
+\end{figure*}
+
+\subsection{\opt{spanfootnote}: a column-spanning bottom float and the footnotes}\label{sec:opt-spanfootnote}
+
+With \opt{footnote=column}, this option decides where the footnotes of the spanned
+columns go when a column-spanning float (section~\ref{sec:span}) is placed at the
+bottom (figure~\ref{fig:opt-spanfootnote}). With \opt{footnote=page} the footnotes are
+placed below all the columns (at the bottom of the text area) in the full width, so
+this setting has no effect.
+\begin{itemize}
+  \item \opt{above} (the default): the footnotes are placed above the float. The
+    position of the float is the same in all the spanned columns.
+  \item \opt{bottom}: the footnotes are placed below the float, and the float sits
+    above the tallest footnotes of the spanned columns. On the last page and in
+    blocks (balanced column sets), the bottoms of the footnotes are placed at the
+    bottom of the balanced columns in all the columns. On the other pages, the
+    footnotes of the columns to the right of the float are limited to the height of
+    the footnotes of the column that has the float, and the rest is sent to the next
+    column (as in the footnote splitting of \LaTeX{}).
+\end{itemize}
+
+\begin{figure*}[tbp]
+  \centering
+  \optpair{spanfootnote-above}{\opt{spanfootnote=above} (default)}%
+    {spanfootnote-bottom}{\opt{spanfootnote=bottom}}
+  \caption{\opt{spanfootnote}: a column-spanning figure at the bottom with \opt{footnote=column}}
+  \label{fig:opt-spanfootnote}
+\end{figure*}
+
+\subsection{\opt{floatgrid}: the position of the lines around floats}\label{sec:opt-floatgrid}
+
+With \opt{floatgrid=true} (the default), in the columns built by evenend, the lines of
+the main text around a float whose height is not a multiple of the line pitch are put
+on the line grid. With \opt{floatgrid=false} only the space around the float stretches
+and shrinks, so the lines after the float are off the line grid
+(figure~\ref{fig:opt-floatgrid}; the thin lines are the line grid; see
+section~\ref{sec:floatgrid} for details).
+\fgnote
+
+%% Long lines of the log are shown, so this part is a one-column block
+\ichidan
+\subsection{\opt{gridreport}: reporting the pages where \opt{floatgrid} does not apply}\label{sec:opt-gridreport}
+
+%% The figure of floatgrid (section 5.8) is declared here so that it comes at the top of the next page
+\begin{figure*}[t]
+  \centering
+  \optpair{floatgrid-true}{\opt{floatgrid=true} (default)}%
+    {floatgrid-false}{\opt{floatgrid=false}}
+  \caption{\opt{floatgrid}: the position of the lines after a float}
+  \label{fig:opt-floatgrid}
+\end{figure*}
+
+\opt{floatgrid} applies only to the columns built by evenend. On a page that evenend
+does not build, such as a full page that \LaTeX{} builds as usual with
+\opt{footnote=column}, the lines after a float whose height is not a multiple of the
+line pitch are off the line grid. \opt{gridreport} reports such pages.
+\begin{itemize}
+  \item \opt{summary} (the default): at the end of the document, the list of those
+    pages is given once as a warning.
+\begin{code}
+Package evenend Warning: floatgrid does not apply to page(s) 1, 3;
+(evenend)                lines after floats are off the line grid.
+(evenend)                Use footnote=page, or gyoudori with the float option.
+\end{code}
+  \item \opt{page}: each such page is written to the log as information (no warning).
+\begin{code}
+Package evenend Info: Page 1: lines after floats are off the
+(evenend)             line grid (floatgrid does not apply to this page)
+\end{code}
+  \item \opt{none}: nothing is reported.
+\end{itemize}
+The column boxes built by \LaTeX{} are traversed, and a page is reported when the
+baseline of the first line after a top float is not at \cs{topskip} plus a multiple
+of the line pitch, or when the distance between the lines around a vertical box such
+as a float in the main text is not a multiple of the line pitch (off by 0.2pt or
+more). \gydep{} If the floats are given gyou-dori by \pkg{gyoudori}, the lines are on
+the line grid and nothing is reported. Nothing is checked with \opt{floatgrid=false}.
+This option is independent of \opt{debug} (which writes the details of the balancing
+to the log).
+\nidan
+\section{Changing the number of columns}\label{sec:switch}
+
+\cs{evenendcolumns}\texttt{\{}\textit{columns}\texttt{\}} changes the number of columns
+in the middle of a page.
+\begin{code}
+\documentclass[twocolumn]{jlreq}
+\usepackage{evenend}
+\begin{document}
+\section{Two columns}
+...
+\evenendcolumns{3}
+\section{Three columns}
+...
+\evenendcolumns{1}
+...
+\evenendcolumns{2}
+...
+\end{document}
+\end{code}
+
+The column set of the page up to the change (a block) is balanced in the same way as
+the last page and fixed, and the columns continue below it with the new number
+(figure~\ref{fig:switch}). Any number of blocks can be stacked on one page. The
+mechanism is shown in figure~\ref{fig:alg-block}. Figure~\ref{fig:switch} is a page
+that changes to two, three, one and two columns (\texttt{evenend-sample-switch.tex});
+the left is set with the default \opt{headingskip=column} and the right with
+\opt{headingskip=block}.
+
+\begin{figure*}[tb]
+  \centering
+  \fbox{\includegraphics[page=1,width=\evsw]{evenend-sample-switch.pdf}}\hspace{2\zw}%
+  \fbox{\includegraphics[page=2,width=\evsw]{evenend-sample-switch.pdf}}
+  \caption{Pages on which the number of columns changes}
+  \label{fig:switch}
+\end{figure*}
+\begin{itemize}
+  \item The baseline-to-baseline distance from the last line of the preceding block to
+    the first line of the following block is \opt{blockskip} (two lines by default).
+    In addition, the space is enlarged by less than one line so that the rest of the
+    page ends on the line grid, as the text area does. It is not enlarged when the
+    lines are already on the grid (\pkg{jlreq} and the like).
+  \item The depth of the last item of the preceding block counts up to \cs{maxdepth}.
+    For a block that ends with a deep box (a vertically centered \texttt{minipage}, a
+    table and so on), the distance is therefore measured from the bottom of the box
+    (before v20261126.0 the next block touched the bottom of the box).
+  \item If the rest of the page becomes smaller than \opt{blockmin} (five lines by
+    default), the page is broken there and the new number of columns starts on the
+    next page.
+  \item A one-column block is not balanced but stacked as it is (\cs{vfill} and the
+    like stretch as glue of the page), except when it has footnotes or column floats,
+    or, with \opt{floatgrid}, floats in the main text or tall boxes.
+  \item If the material of a block does not fit on the page, what does not fit is sent
+    to the next page, balanced there, and then the number of columns changes.
+  \item The same holds when, with \opt{footnote=page}, the preceding block did not fit
+    on the page and lines were sent back to the next page. The lines sent back are
+    balanced and stacked at the top of the next page as a block with the original
+    number of columns, and the next block continues below it (before v20261126.0 the
+    page ended with only the lines sent back).
+  \item When a block that begins below stacked blocks starts with tall material that
+    cannot be divided (a box, a heading with the lines that follow it, and so on) and
+    it does not fit in the rest of the page, the page ends with the stacked blocks
+    only and the material is sent to the next page (for columns without footnotes and
+    floats, when no visible material of that block is on the page yet). The log says
+    ``\msg{material too high for the rest of the page; moved to the next page}''
+    (before v20261126.0 the material stuck out, or the heading went into the right
+    column with the left column empty).
+  \item The footnotes of a block are, with \opt{footnote=page}, placed as footnotes of
+    the page in the full width at the bottom of the text area (the height of the
+    following column sets decreases by that amount), and with \opt{footnote=column},
+    placed at the bottom of the columns of that block.
+  \item Floats are completed within their block (section~\ref{sec:floats}).
+  \item Changing the number of columns does not change the positions of the lines on
+    the page (if the lines are on the line grid, all of them stay on the grid of the
+    text area).
+\end{itemize}
+
+\subsection{Renewing the column set without changing the number}\label{sec:same}
+
+If \cs{evenendcolumns} is given the current number of columns, the column set so far
+is balanced and fixed without a change of the number, and a new column set begins
+below it. Renewing the column set at every section balances the bottom of every
+section (figure~\ref{fig:same}).
+\begin{code}
+\section{Section A}
+...
+\evenendcolumns{2}
+\section{Section B}
+...
+\evenendcolumns{2}
+\section{Section C}
+...
+\end{code}
+In the sample of figure~\ref{fig:same} (\texttt{evenend-sample-same.tex}), the left is
+\opt{footnote=page} (the default) and the right is \opt{footnote=column}. Section B
+has a footnote and a top float (\texttt{[t]}).
+
+\begin{figure*}[tb]
+  \centering
+  \fbox{\includegraphics[page=1,width=\evsw]{evenend-sample-same.pdf}}\hspace{2\zw}%
+  \fbox{\includegraphics[page=2,width=\evsw]{evenend-sample-same.pdf}}
+  \caption{Pages on which the column set is renewed at every section, in two columns throughout}
+  \label{fig:same}
+\end{figure*}
+
+When the column set is renewed in the middle of a page, footnotes and floats are
+handled as follows (also when the number of columns changes).
+\begin{itemize}
+  \item Footnotes (\opt{footnote=page}): the footnotes of all the blocks of the page
+    are placed together in the full width at the bottom of the text area.
+  \item Footnotes (\opt{footnote=column}): placed at the bottom of the column of the
+    reference, in the block of the reference. The bottom of the block is even
+    including the footnotes.
+  \item Top floats (\texttt{[t]}): placed at the top of a column of the block where
+    they are written (not at the top of the page). In a column where the block begins
+    with a heading, the float comes above the heading. The column is chosen again so
+    that the height of the block is smallest.
+  \item Bottom floats (\texttt{[b]}): placed at the bottom of a column of the block
+    where they are written (not at the bottom of the page).
+  \item Here floats (\texttt{[h]}): placed where they are written. A float cannot be
+    divided, so the bottoms may not be even, depending on the amount of text around it
+    (the rightmost column is never made taller than the others).
+  \item Full-width floats (\texttt{figure*} and so on): placed in the full width below
+    the block where they are written.
+  \item Floats are not moved to a block before or after the one where they are written
+    (they are completed within the block; section~\ref{sec:floats} describes what
+    happens when they do not fit).
+\end{itemize}
+
+\subsection{The space above a heading (\opt{headingskip})}\label{sec:headingskip}
+
+When a column set begins with a heading set as a box with gyou-dori (including the
+space above and below the heading), like the headings of
+\pkg{jlreq}\footnote{The gyou-dori of headings is a feature of the class;
+\pkg{gyoudori} is not needed.}, by default (\opt{headingskip=column}) the heading
+takes its space above inside the first column, and the other columns begin at the top
+of the column set. The distance between column sets is always \opt{blockskip}, so
+after a change to two or more columns the space between the column sets (from the
+last line of the preceding column set to the first lines of the other columns of the
+following one) is just \opt{blockskip}. After a change to one column, the space above
+the heading is also seen between the column sets, so the space is wider.
+
+With \opt{headingskip=block}, the space between column sets that begin with a heading
+becomes the space of a section.
+\begin{itemize}
+  \item The amount by which the top of the ink bounds of the heading is lower than the
+    top of an ordinary first line is taken as the space above the heading (rounded to
+    a multiple of the line pitch).
+  \item The columns are set in the same way, and the whole column set is lowered by
+    the space above the heading. The heading keeps its space above from the top of the
+    column set, and the first lines of the other columns also begin at the top of the
+    column set.
+  \item The space between the column sets is \opt{blockskip} plus the space above the
+    heading, the same as after a change to one column (where the space above the
+    heading is seen between the column sets).
+  \item Nothing is done for the first column set of a page (with no column set stacked
+    before it) and for a one-column column set (the space above the heading is the
+    space above the column set as it is).
+  \item In a class that sets headings as ordinary lines (\pkg{article} and the like),
+    the glue before a heading is discarded at the top of a column set, so there is no
+    space above and nothing is done.
+\end{itemize}
+
+\cs{evenendcolumns} is used in the multi-column mode (it cannot be used after
+\cs{onecolumn}). A one-column block is also made with
+\cs{evenendcolumns}\texttt{\{1\}}, staying in the multi-column mode. \cs{twocolumn}
+restarts the columns with the number given when loading (\opt{columns}).
+
+\subsection{The column gap and the column rule of each column set}\label{sec:colsep}
+
+\begin{figure}[tb]
+  \centering
+  \fbox{\includegraphics[page=1,width=\evsw]{evenend-sample-colsep.pdf}}
+  \caption{A page whose column sets have different column gaps and column rules}
+  \label{fig:colsep}
+\end{figure}
+
+The column gap (\cs{columnsep}) and the width of the column rule (\cs{columnseprule})
+are decided for each column set. Figure~\ref{fig:colsep}
+(\texttt{evenend-sample-colsep.tex}) was specified as follows, from the top. The first
+column set has no specification (the defaults: a gap of 2 zw and a rule of 0.4pt), the
+third has no rule specified and keeps the default, and the last returns to the
+defaults.
+\begin{code}
+\evenendcolumns[columnsep=1\zw,
+  columnseprule=0pt]{3}
+\evenendcolumns[columnsep=4\zw,
+  columnseprule=1.5pt]{2}
+\evenendcolumns[columnsep=3\zw]{3}
+\evenendcolumns{2}
+\end{code}
+
+A column set uses the values at its beginning; changing \cs{columnsep} and so on in
+the middle of a column set takes effect from the next one. A column set that crosses
+pages continues with the same column gap and column rule.
+\begin{itemize}
+  \item The values in the optional argument of \cs{evenendcolumns} apply to that
+    column set only. Without them the current \cs{columnsep} and so on are used (if
+    they are changed with \cs{setlength}, the following column sets use those values).
+  \item The column width is $(\cs{textwidth}-(N-1)\times\textrm{column gap})/N$, from
+    the number of columns and the column gap.
+  \item The \texttt{multicols} environment uses \cs{columnsep} and so on at its
+    beginning, and at its end returns to the number of columns, the column gap and the
+    column rule of the column set before the environment.
+\end{itemize}
+
+\sandan
+\section{How the columns are balanced}
+
+\subsection{The column height}
+
+The main text of the last page is divided again into the columns at the smallest
+column height in which it fits. The heights of the column floats and of the footnotes
+(with \opt{footnote=column} the footnotes that go into the column, with
+\opt{footnote=page} the footnote area of the page) are subtracted. The remainder goes
+into the rightmost column, so when the number of lines is not divisible by the number
+of columns, only the rightmost column is shorter.
+
+In each column the ``visible bottom'' is made even.
+\begin{itemize}
+  \item A column that ends with main text: the baseline of the last line plus the
+    standard depth of the lines of the main text (the most frequent depth). The lines
+    are aligned at their baselines. The standard depth is decided from the lines of
+    the main text only; the depth of tall boxes in the text (tables and so on) is not
+    counted (before v20261126.0 the depth of a box could be chosen in a column set
+    with few lines, leaving a large space before the next column set).
+  \item A column that ends with a bottom float: the bottom of the float.
+  \item With \opt{footnote=column}, a column that ends with footnotes at its bottom:
+    the baseline of the last line of the footnotes is aligned with the baseline of the
+    last line of the columns of main text.
+  \item A column that ends with a float in the main text (\texttt{[h]}): the bottom of
+    the ink bounds of the next line that the area of the float reaches (with
+    \opt{floatgrid}).
+\end{itemize}
+If the last item is a vertical box whose contents stick out below its bottom (a box
+whose contents are shifted down with glue, and so on), the position where they stick
+out is taken as the bottom.
+
+If there is a full column of main text only, that column is the reference. The columns
+with floats are adjusted by stretching and shrinking the glue around the floats. In
+this way the positions of the lines agree between the columns. When the division
+turns out as follows, the column height is raised (up to the full column height) and
+a division that balances is searched for again.
+\begin{itemize}
+  \item The rightmost column or a column with a float became taller than the
+    reference.
+  \item A column in the middle (with contents in a later column) became clearly
+    shorter than the reference.
+\end{itemize}
+If the columns still do not balance, the material at the top of the next column (a
+float in the main text, a line with a long footnote, and so on) is regarded as not
+having fitted, and that column is left open at the bottom. The last column with
+contents (the columns after it being empty) may also be short, like the rightmost
+column. The other columns are made even by stretching the glue.
+
+When the material does not fit on the page, the conditions are relaxed in the
+following order and the columns are balanced again.
+\begin{enumerate}
+  \item The footnotes at the bottom of a column are estimated without rounding up to a
+    multiple of the line pitch.
+  \item \opt{floatgrid} is given up (the lines around floats may be off the line
+    grid).
+\end{enumerate}
+If the material still does not fit (a footnote that is not split is too long, and so
+on), the page is not balanced and goes back to the way \LaTeX{} set it, with a
+warning. If the page is exactly full, the bottoms of the columns are even anyway, so
+only information is given instead of a warning.
+
+\nidan
+\subsection{Floats}\label{sec:floats}
+
+\begin{itemize}
+  \item For column floats, the columns are chosen again, keeping the order of the
+    numbers, so that the height of the balanced columns is smallest. A float is not
+    moved to a column before the one where \LaTeX{} placed it. With the same height,
+    the arrangement that moves fewer floats is taken. Top floats are attached to the
+    top of the column and bottom floats to the bottom (in a column where stretching
+    the glue of the text does not reach, the lines stay on the line grid and the
+    remaining space is left above the bottom float).
+  \item Full-width floats are placed by the usual processing of \LaTeX{}
+    (\cs{@combinedblfloats}) as before. Full-width bottom floats by \pkg{stfloats}
+    come below the balanced columns.
+  \item A column that \LaTeX{} built with floats only (a float column) is also taken
+    in, and its contents are put into the balanced column set as top floats.
+\end{itemize}
+
+When \cs{evenendcolumns} changes the number of columns, the floats of the block are
+completed within the block.
+\begin{itemize}
+  \item Column floats that have not appeared yet (deferred floats) are put at the top
+    of the columns of the block. The columns are chosen, as above, so that the column
+    height is smallest.
+  \item Deferred full-width floats are placed in the full width below the block
+    (using \cs{dbltextfloatsep} and \cs{dblfloatsep}). Full-width floats that
+    \pkg{stfloats} had reserved for the bottom of the page are also placed below the
+    block.
+  \item On a page with stacked blocks, full-width floats that appear later are not
+    placed (at the top they would come above the preceding blocks, at the bottom
+    below the following blocks). They are deferred and placed below the block at the
+    next change.
+  \item A block with floats only and no main text is also fixed as a block (the floats
+    are not carried into the next column set).
+  \item If the block does not fit on the page with the floats, the page ends with the
+    main text only, balanced, and the deferred floats are placed at the top of the
+    next page as a block with the original number of columns before the number
+    changes.
+  \item If a float is taller than the column, so that not even a block of floats only
+    can be built, the floats are output as float columns of \LaTeX{} with the original
+    number of columns and the page ends; the floats that remain (those without
+    \texttt{p} that cannot go into a float column, and so on) are built into a block
+    again on the next page.
+\end{itemize}
+Thus a float of the preceding block never goes (with the preceding column width) into
+a block after the change of the number of columns. On the last page at the end of the
+document, at \cs{evenendclearpage} and before \cs{onecolumn}, too, the deferred column
+floats (including column-spanning ones) are tried in the balanced column set. If they
+do not fit, the page is balanced without them, and \LaTeX{} outputs the deferred
+floats on later pages with the same number of columns as before. Deferred full-width
+floats are output on later pages.
+
+Before a deferred column float is put into a balanced column set (a block or the last
+page), the hook \texttt{evenend/deferredfloat} is called. \cs{evenendfloatbox} is the
+box of that float. A package that adjusts the position of the contents of floats can
+rebuild it as a top float here. If the hook is empty, evenend places the deferred
+float at the top or the bottom as the box is. \gydep{} Since v20261018.0,
+\pkg{gyoudori} adds its processing to this hook by itself when its \opt{float} option
+is given (with earlier versions, write as follows).
+\begin{code}
+\makeatletter
+\AddToHook{evenend/deferredfloat}{%
+  \@gyoudori@floattop
+  \@gyoudori@float@set\evenendfloatbox
+    \@gyoudori@floatpos
+    \@gyoudori@floatshift}
+\makeatother
+\end{code}
+
+\subsection{Floats spanning some of the columns}\label{sec:span}
+
+A column float can span some of the columns, such as two columns of three
+(figure~\ref{fig:span}). Figure~\ref{fig:sample} of this manual is also placed at the
+bottom as a figure spanning the right two of the three columns.
+\begin{code}
+\begin{spanfigure}[b]{2}
+\centering
+\includegraphics[width=\linewidth]
+  {fig.pdf}
+\caption{A figure spanning two columns}
+\end{spanfigure}
+\end{code}
+In figure~\ref{fig:span}, the left is a figure placed at the top and the right is one
+placed at the bottom (on the last page) (\texttt{evenend-sample-span.tex}).
+
+\begin{figure*}[tb]
+  \centering
+  \fbox{\includegraphics[page=1,width=\evsw]{evenend-sample-span.pdf}}\hspace{2\zw}%
+  \fbox{\includegraphics[page=2,width=\evsw]{evenend-sample-span.pdf}}
+  \caption{Figures spanning two columns in three-column text}
+  \label{fig:span}
+\end{figure*}
+\begin{itemize}
+  \item The environments are \texttt{spanfigure} and \texttt{spantable}. They call the
+    \texttt{figure} and \texttt{table} environments of the class, so the settings made
+    at their beginning (the space around the caption and so on) apply.
+    \texttt{\{}\textit{columns}\texttt{\}} is the number of columns to span. The
+    contents are set in the full width of the spanned columns (column width $\times$
+    number $+$ column gap $\times$ (number $-1$)); \cs{hsize} and \cs{linewidth} have
+    that width.
+  \item The float is placed like an ordinary column float: on the page where it is
+    written if there is room, and otherwise sent to a later column or page. The column
+    where it is placed is the left end, and it extends to the right by the number of
+    columns. It is not placed in a column from which it would go beyond the right end
+    (the third column for a float spanning two columns in three-column text). It is
+    also sent on when the columns are lower than the text area (a column set that
+    begins in the middle of a page, and so on) and \opt{blockmin} of main text does
+    not fit in what is left after placing the float (before v20261209.0 the main text
+    could overlap the float).
+  \item Only the positions \opt{t} (top) and \opt{b} (bottom) are used (\opt{h} and
+    \opt{p} are not). The limits on the fractions of the top and bottom areas
+    (\cs{topfraction} and so on) are lifted (\opt{!} is added).
+  \item In the columns to the right, an empty box of the same height (a placeholder)
+    is put at the beginning of the column for a top float and at the end for a bottom
+    float. The column-spanning float is also reordered to the beginning (end) of the
+    column where it is placed, so the positions agree in the spanned columns. In a
+    column gap that a column-spanning float crosses, the column rule is drawn only in
+    the area of the main text. The ends of the rule are aligned with the top of the
+    ink bounds of the first line below the top float (the higher one) and the bottom
+    of the ink bounds of the last line above the bottom float (the lower one; the last
+    line of the footnotes when the footnotes of that column are placed above the
+    float), in the columns on both sides of the gap. The ink bounds are obtained from
+    the outlines of the glyphs. Beside a float that does not span columns, the rule is
+    drawn in the full column height as before. When a column-spanning float fills the
+    columns on both sides of a gap and neither column has a line of main text, no
+    column rule is drawn in that gap (in the columns built by \LaTeX{} and in balanced
+    column sets alike; also when a deferred column-spanning float makes a column of
+    floats only in a balanced column set) (before v20261126.0 it was drawn over the
+    float).
+  \item With \opt{footnote=page} (the default), the footnotes are placed in the full
+    width below all the columns, so the position of a bottom float is the same in the
+    spanned columns. With \opt{footnote=column} and a bottom float, the footnotes of
+    the spanned columns are placed above the float (so that the position of the float
+    is the same in the spanned columns). With \opt{spanfootnote=bottom}, the footnotes
+    are placed below the float, and the float sits above the tallest footnotes of the
+    spanned columns (section~\ref{sec:opt-spanfootnote}). The column rule beside the
+    footnotes below the float is drawn from the top of the footnote rule to the bottom
+    of the ink bounds of the last line of the footnotes.
+  \item Two column-spanning floats cannot cover one column at the same position (top
+    or bottom).
+  \item When the last page or a block is balanced, the float is fixed to the column
+    where it was placed, and the placeholders of the columns to the right are made
+    again.
+  \item Those that remain at \cs{clearpage} (the end of the document,
+    \cs{evenendclearpage} and so on) are output on a page of floats only as full-width
+    floats (placed at the upper left in the spanned width).
+  \item A float taller than the text area is limited to the height that can be placed
+    at the top or the bottom (with a warning).
+\end{itemize}
+
+\sandan
+\subsection{The position of the lines around floats}\label{sec:floatgrid}
+
+If the height of a float is not a multiple of the line pitch, the lines of the main
+text after it are off the line grid. With \opt{floatgrid} (on by default), in the
+columns built by evenend (the balanced last page and the blocks; with
+\opt{footnote=page}, all the pages that are rebuilt), the lines are put on the grid
+without \pkg{gyoudori} as follows.
+\begin{itemize}
+  \item The height of the sequence of top or bottom floats (the floats and the spaces)
+    is rounded up to a multiple of the line pitch, and the added amount goes into the
+    space between the floats and the main text. The space between a top float and the
+    main text does not stretch or shrink.
+  \item For a float in the main text (\texttt{[h]}), after the division into columns,
+    half of what is needed is added to the space before and after it so that the next
+    line is on the line positions of the column (\cs{topskip} plus a multiple of the
+    line pitch); for a float at the top of a column, only after it. The spaces before
+    and after do not stretch or shrink. When the float comes at the end of a column,
+    the bottom of the ink bounds of the next line that the area of the float reaches
+    is taken as the bottom of the column.
+\end{itemize}
+In a test with figures without gyou-dori in \pkg{jlreq}, the lines of the main text
+off the grid went from 302 to 0 on the last pages and from 298 to 0 in the blocks.
+
+\fgnote
+\gydep{} To put the lines on the grid also on the pages that evenend does not build,
+give the floats gyou-dori with the \opt{float} option of \pkg{gyoudori}. Floats with
+gyou-dori are used as they are in the columns built by evenend, too. With
+\opt{floatgrid=false} the columns are balanced by stretching and shrinking the space
+around the floats, as before.
+
+\subsection{Footnotes}
+
+With \opt{footnote=page} (the default), the footnotes are set in the width of
+\cs{textwidth}, not \cs{columnwidth}, and placed at the bottom of the text area as
+footnotes of the page (as in \pkg{multicol}).
+\begin{itemize}
+  \item While \LaTeX{} builds the columns, a footnote reduces the height of all the
+    columns, so its height is counted times the number of columns
+    (\cs{count}\cs{footins} is multiplied by the number of columns). The space above
+    the footnotes (\cs{skip}\cs{footins}) is counted times the number of columns only
+    for the first footnote of the page.
+  \item When the last column of a page is output, the main text of the page is rebuilt
+    into columns whose height is the text area minus the footnote area of the page
+    (the floats stay in the columns where they were placed). The main text that does
+    not fit is sent back to the next page together with the footnotes it refers to.
+    The footnote area becomes smaller by that, so the columns are made taller and
+    rebuilt as far as possible.
+  \item When \LaTeX{} breaks column by column, each column has a remainder of less
+    than one line. So that the rebuilt columns do not run short of main text, the last
+    column of a page is filled with extra material of the number of columns times the
+    line pitch (the extra material is sent back to the next page).
+  \item When the first half of a footnote that \TeX{} split in two is sent back to the
+    next page with the line of its reference, the first half is put before the rest
+    (before v20261126.0 the order was reversed).
+  \item When the columns are rebuilt, the interline glue that \LaTeX{} discarded where
+    it broke the columns is recovered even if a whatsit is in between (before
+    v20261126.0 a heading could overlap the preceding line).
+  \item On the last page and in blocks, the space is left below the balanced columns
+    and the footnotes of the page are placed at the bottom of the text area. The
+    footnotes of a block are added to the footnotes of the page, and the height of the
+    following column sets decreases by that amount.
+\end{itemize}
+
+With \opt{footnote=column}, the footnotes of the last page are moved to the columns
+where their references went. A footnote that \TeX{} split across columns is joined
+again. A footnote whose reference is not on the last page (sent from the preceding
+page) stays in its original column. The footnotes are placed below the main text of
+each column, and the baseline of the last line of the footnotes is aligned with the
+baseline of the last line of the other columns. The footnotes of a column (including
+the depth of the last line of the main text) are estimated rounded up to a multiple
+of the line pitch, and the fraction is absorbed in the space above the footnotes.
+%% The subsections with flow charts are set as a one-column block
+\ichidan
+\section{How it works}
+
+\subsection{The flow of processing}
+
+The output routine of the multi-column mode (\cs{@outputdblcol}) is called every time
+a column is completed. Each time, evenend keeps the material of the column, and at the
+last column of a page it decides how to output the page (figure~\ref{fig:alg-flow}).
+
+The balancing occasions in figure~\ref{fig:alg-flow} are the end of the document,
+\cs{evenendclearpage}, just before \cs{onecolumn}, and a change of the number of
+columns (\cs{evenendcolumns}).
+
+\begin{figure}[htb]
+  \centering
+  \begin{tikzpicture}[alg,x=1mm,y=1mm]
+    \node[term=11\zw] (start) at (0,0) {A column is completed};
+    \node[proc=11\zw] (cap) at (0,-15) {Keep the material of the column (main text, footnotes, column floats)};
+    \node[cond=9\zw] (last) at (0,-33) {A balancing occasion?};
+    \node[cond=9\zw] (pagelast) at (0,-49) {The last column of the page?};
+    \node[cond=9\zw] (fnpage) at (0,-65) {\opt{footnote=page}?};
+    \node[proc=11\zw] (latex) at (0,-87) {Output the page with the columns as \LaTeX{} built them};
+    \node[proc=11\zw] (bal) at (53,-33) {Balance all the columns of the page (figure~\ref{fig:alg-balance})};
+    \node[proc=11\zw] (next) at (53,-49) {Go on to the next column};
+    \node[proc=11\zw] (rebuild) at (53,-77) {Rebuild the page: divide again at the height of the text area minus the footnote area, and send the main text that does not fit back to the next page};
+    \node[cond=8\zw] (sw) at (106,-33) {A change of the number of columns?};
+    \node[proc=10\zw] (push) at (106,-59) {Stack the balanced column set at the top of the page and continue the columns in the remaining height};
+    \node[proc=10\zw] (ship) at (106,-88) {Output the page with the stacked column sets, the balanced column set and the footnotes of the page};
+    \draw[->] (start) -- (cap);
+    \draw[->] (cap) -- (last);
+    \draw[->] (last) -- node[lab,right] {no} (pagelast);
+    \draw[->] (last) -- node[lab,above] {yes} (bal);
+    \draw[->] (bal) -- (sw);
+    \draw[->] (sw) -- node[lab,right] {yes} (push);
+    \draw[->] (sw.east) -- ++(4,0) |- node[lab,pos=.25,right] {no} (ship.east);
+    \draw[->] (pagelast) -- node[lab,right] {yes} (fnpage);
+    \draw[->] (pagelast) -- node[lab,above] {no} (next);
+    \draw[->] (fnpage) -- node[lab,right] {no} (latex);
+    \draw[->] (fnpage.east) -- node[lab,above] {yes} (fnpage.east -| rebuild.west);
+    \draw[->] (rebuild.east |- ship.west) -- (ship.west);
+  \end{tikzpicture}
+  \caption{Processing every time a column is completed}
+  \label{fig:alg-flow}
+\end{figure}
+
+To balance, the columns that \LaTeX{} filled from the top are turned back into one
+run of material and divided again into the columns at the same height
+(figure~\ref{fig:alg-picture}). The procedure is as in figure~\ref{fig:alg-balance}.
+Figure~\ref{fig:alg-picture} is the case of a top float; the case of a bottom float is
+shown in figure~\ref{fig:alg-bottom}.
+
+In figure~\ref{fig:alg-picture}, the material of all the columns built by \LaTeX{} is
+passed to the Lua side. The Lua side joins the main text into one run, subtracts the
+heights of the floats and the footnotes, divides it again at the smallest column
+height $h$ in which it fits, and builds the column boxes (inside the dashed frame).
+The \TeX{} side puts the returned column boxes side by side, adds the column rules and
+the footnotes, and outputs the page.
+
+\begin{figure}[htb]
+  \centering
+  \begin{tikzpicture}[alg,x=.88mm,y=.92mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% TeX side: the page built by LaTeX
+    \begin{scope}
+      \draw (0,0) rectangle (30,40);
+      \fill[txt] (2,2) rectangle (14,38);
+      \fill[fl] (16,30) rectangle (28,38);
+      \fill[txt] (16,17) rectangle (28,28);
+      \node[lab,below,align=center] at (15,-1) {\LaTeX{} builds the columns\\(filled from the top)};
+      \node[lab,above] at (15,41) {\textbf{\TeX{} side} (\texttt{evenend.sty})};
+    \end{scope}
+    \draw[->] (31,20) -- node[lab,above,align=center] {pass} (45,20);
+    %% Lua side
+    \draw[densely dashed,rounded corners=3pt] (42,-24) rectangle (124,50);
+    \node[lab,above] at (83,50) {Computed on the \textbf{Lua side} (\texttt{evenend.lua})};
+    \begin{scope}[xshift=42.24mm]
+      \fill[txt] (3,-4) rectangle (15,43);
+      \fill[fl] (18,35) rectangle (30,43);
+      \node[lab,right] at (17,31) {float};
+      \node[lab,right,align=left] at (17,10) {join the\\main text\\into one\\run};
+    \end{scope}
+    \draw[->] (80,20) -- (90,20);
+    \begin{scope}[xshift=83.6mm]
+      \fill[txt] (0,10.5) rectangle (12,38);
+      \fill[fl] (14,30) rectangle (26,38);
+      \fill[txt] (14,10.5) rectangle (26,28);
+      \draw[<->] (-2,10.5) -- node[lab,left] {$h$} (-2,38);
+      \node[lab,below,align=center] at (13,9) {column boxes};
+    \end{scope}
+    \node[lab,align=left,anchor=north west] at (46,-8) {$\bullet$ choose the arrangement of the floats\\$\bullet$ find the smallest $h$ that fits (\cs{vsplit})\\$\bullet$ build the column boxes with even bottoms};
+    \draw[->] (122,20) -- node[lab,above,align=center,pos=.62] {return} (137,20);
+    %% TeX side: output
+    \begin{scope}[xshift=120.56mm]
+      \draw (0,0) rectangle (30,40);
+      \fill[txt] (2,10.5) rectangle (14,38);
+      \fill[fl] (16,30) rectangle (28,38);
+      \fill[txt] (16,10.5) rectangle (28,28);
+      \draw (2,6) -- (10,6);
+      \fill[txt] (2,2.5) rectangle (22,4.5);
+      \node[lab,below,align=center] at (15,-1) {put the boxes side by side,\\add the footnotes, output};
+      \node[lab,above] at (15,41) {\textbf{\TeX{} side}};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{The idea of balancing, and the division of work between the \TeX{} side and the Lua side}
+  \label{fig:alg-picture}
+\end{figure}
+
+A bottom float is, like a top float, taken out of the column while the main text is
+joined into one run, and in the column where the float goes, the height of the float
+and the space above it (\cs{textfloatsep}) is subtracted when the column height $h$ is
+searched for. The difference is where it is attached (figure~\ref{fig:alg-bottom}).
+\begin{itemize}
+  \item \LaTeX{} places a bottom float at the bottom of the column, that is, at the
+    bottom of the text area. A top float stays at the top of the column after
+    balancing. A bottom float is attached again at the bottom of the balanced column
+    (at $h$ from the top of the column), so it rises from the bottom of the text area
+    to the bottom of the balanced column set.
+  \item In a column with a bottom float, the bottom of the float is the visible
+    bottom. In the other columns the bottom of the last line (the baseline plus the
+    standard depth of the lines of the main text) is aligned with it.
+  \item The space between the main text and the float is adjusted by the stretch of
+    the glue. In a column where the stretch does not reach, the lines are kept on the
+    line grid and the remaining space is left above the float.
+  \item With \opt{footnote=page}, the footnotes are placed in the full width at the
+    bottom of the text area, so the float comes at the bottom of the balanced column
+    set and the footnotes apart from it at the bottom of the text area. With
+    \opt{footnote=column}, the footnotes of the column are placed below the float (the
+    same order as in a column of \LaTeX{}), and the baseline of the last line of the
+    footnotes is aligned with the baseline of the last line of the other columns. The
+    float is higher by the height of the footnotes.
+  \item The column is chosen, as for top floats, so that the column height is smallest
+    (section~\ref{sec:floats}).
+\end{itemize}
+
+Figure~\ref{fig:alg-bottom} shows how a bottom float is balanced. In the upper
+picture, \LaTeX{} places the bottom float at the bottom of the text area. The Lua side
+takes the float out, joins the main text into one run, subtracts the height of the
+float, finds the column height $h$, and attaches the float again at the bottom of the
+column (at $h$ from the top). The float rises from the bottom of the text area to the
+bottom of the balanced column set. The lower picture enlarges the bottom of the
+balanced column set (the light bands are lines and the dark box is the float). The
+height is adjusted in the space between the main text and the float. With
+\opt{footnote=page} the footnotes are placed apart at the bottom of the text area, and
+with \opt{footnote=column} the footnotes of the column are placed below the float.
+
+\begin{figure}[htb]
+  \centering
+  \begin{tikzpicture}[alg,x=.84mm,y=.92mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% TeX side: the page built by LaTeX (the bottom float is at the bottom of the text area)
+    \begin{scope}
+      \draw (0,0) rectangle (30,40);
+      \fill[txt] (2,12) rectangle (14,38);
+      \fill[fl] (2,2) rectangle (14,10);
+      \fill[txt] (16,18) rectangle (28,38);
+      \node[lab,below,align=center] at (15,-1) {\LaTeX{} builds the columns\\(the bottom float is at the\\bottom of the text area)};
+      \node[lab,above] at (15,41) {\textbf{\TeX{} side} (\texttt{evenend.sty})};
+    \end{scope}
+    \draw[->] (31,20) -- node[lab,above,align=center] {pass} (45,20);
+    %% Lua side
+    \draw[densely dashed,rounded corners=3pt] (42,-24) rectangle (124,50);
+    \node[lab,above] at (83,50) {Computed on the \textbf{Lua side} (\texttt{evenend.lua})};
+    \begin{scope}[xshift=40.32mm]
+      \fill[txt] (3,-3) rectangle (15,43);
+      \fill[fl] (18,-3) rectangle (30,5);
+      \node[lab,right] at (17,8) {float};
+      \node[lab,right,align=left] at (17,26) {join the\\main text\\into one\\run};
+    \end{scope}
+    \draw[->] (80,20) -- (90,20);
+    \begin{scope}[xshift=79.8mm]
+      \fill[txt] (0,20) rectangle (12,38);
+      \fill[fl] (0,10) rectangle (12,18);
+      \fill[txt] (14,10) rectangle (26,38);
+      \draw[<->] (-2,10) -- node[lab,left] {$h$} (-2,38);
+      \node[lab,below,align=center] at (13,9) {column boxes};
+    \end{scope}
+    \node[lab,align=left,anchor=north west] at (46,-8) {$\bullet$ choose the arrangement of the floats\\$\bullet$ find the smallest $h$ that fits (\cs{vsplit})\\$\bullet$ attach the bottom float at the column bottom ($h$)};
+    \draw[->] (122,20) -- node[lab,above,align=center,pos=.62] {return} (137,20);
+    %% TeX side: output
+    \begin{scope}[xshift=115.08mm]
+      \draw (0,0) rectangle (30,40);
+      \fill[txt] (2,20) rectangle (14,38);
+      \fill[fl] (2,10) rectangle (14,18);
+      \fill[txt] (16,10) rectangle (28,38);
+      \draw (2,6) -- (10,6);
+      \fill[txt] (2,2.5) rectangle (22,4.5);
+      \draw[->] (33,3) -- (33,10);
+      \node[lab,anchor=south west] at (30.6,10) {rises};
+      \node[lab,below,align=center] at (15,-1) {put the boxes side by side,\\add the footnotes, output};
+      \node[lab,above] at (15,41) {\textbf{\TeX{} side}};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{\baselineskip}
+  \begin{tikzpicture}[alg,x=1mm,y=1mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% footnote=page
+    \begin{scope}
+      \node[lab,above] at (28,2) {\opt{footnote=page}};
+      \foreach \i in {0,...,4} \fill[txt] (0,-4*\i) rectangle (26,-4*\i-2.2);
+      \fill[fl] (0,-22.2) rectangle (26,-34.2);
+      \node[lab,text=white] at (13,-28.2) {bottom float};
+      \foreach \i in {0,...,8} \fill[txt] (30,-4*\i) rectangle (56,-4*\i-2.2);
+      \draw[|-|] (-2,-18.2) -- node[lab,left] {space} (-2,-22.2);
+      \draw[densely dashed] (-4,-34.2) -- (60,-34.2);
+      \node[lab,anchor=north west] at (-4,-34.8) {visible bottom ($h$ from the top)};
+      \draw (0,-47) -- (14,-47);
+      \fill[txt] (0,-49) rectangle (40,-50.6);
+      \node[lab,anchor=west] at (41,-49.8) {footnote};
+      \draw (-4,-52) -- (60,-52);
+      \node[lab,anchor=north west] at (-4,-52.6) {bottom of the text area};
+    \end{scope}
+    %% footnote=column
+    \begin{scope}[xshift=82mm]
+      \node[lab,above] at (28,2) {\opt{footnote=column}};
+      \foreach \i in {0,...,3} \fill[txt] (0,-4*\i) rectangle (26,-4*\i-2.2);
+      \fill[fl] (0,-17.2) rectangle (26,-28.2);
+      \node[lab,text=white] at (13,-22.7) {bottom float};
+      \draw (0,-30.3) -- (9,-30.3);
+      \fill[txt] (0,-32.6) rectangle (12,-34.2);
+      \node[lab,anchor=west] at (12.5,-31.6) {footnote};
+      \foreach \i in {0,...,8} \fill[txt] (30,-4*\i) rectangle (56,-4*\i-2.2);
+      \draw[|-|] (-2,-14.2) -- node[lab,left] {space} (-2,-17.2);
+      \draw[densely dashed] (-4,-34.2) -- (60,-34.2);
+      \node[lab,anchor=north west,align=left] at (-4,-34.8) {the baselines of the last line of the footnotes\\and of the last line of the main text are aligned};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{How a bottom float is balanced}
+  \label{fig:alg-bottom}
+\end{figure}
+
+When the column set is renewed in the middle of a page (\cs{evenendcolumns}, and the
+beginning and the end of the \texttt{multicols} environment), the column set so far is
+balanced and stacked at the top of the page, and the next column set continues in the
+remaining height (figure~\ref{fig:alg-block}).
+\begin{enumerate}
+  \item The column is cut off at the change. The page has the columns up to there,
+    which \LaTeX{} filled from the top.
+  \item All those columns are balanced in the same way as the last page (the Lua side;
+    figure~\ref{fig:alg-picture}).
+  \item The balanced column set is made into one box and stacked in the box kept for
+    the top of the page (the \TeX{} side). The space between column sets
+    (\opt{blockskip}) is put below it. With \opt{footnote=page}, the footnotes of that
+    column set are moved to the footnotes of the page.
+  \item From the column height (\cs{@colht}), the height of the stacked column sets,
+    the space between column sets and the footnote area of the page are subtracted.
+    If the rest is smaller than \opt{blockmin}, the page is broken here.
+  \item The number of columns and the column width are set to the new values, and
+    \LaTeX{} builds columns of the remaining height. The material kept on the Lua side
+    is cleared at every stacking, so the next column set is balanced separately from
+    the preceding one.
+  \item At the last column of the page, the last column set is put below the stacked
+    column sets, the footnotes of the page are added, and the page is output. If
+    there is another change before that, the steps are repeated from 2.
+\end{enumerate}
+
+\begin{figure}[htb]
+  \centering
+  \begin{tikzpicture}[alg,x=.78mm,y=.92mm,
+      txt/.style={fill=black!18},blk/.style={fill=black!32}]
+    %% (1) at the change
+    \begin{scope}
+      \draw (0,0) rectangle (30,40);
+      \fill[txt] (2,2) rectangle (14,38);
+      \fill[txt] (16,34) rectangle (28,38);
+      \draw[very thick] (16,34) -- (28,34);
+      \draw[<-] (22,33.4) -- (22,29);
+      \node[lab,below] at (22,29) {change};
+      \node[lab,above] at (15,41) {\textbf{(1) At the change}};
+      \node[lab,below,align=center] at (15,-1) {the columns that \LaTeX{}\\filled from the top};
+    \end{scope}
+    \draw[->] (31,30) -- node[lab,above,align=center] {balance\\(Lua)} (45,30);
+    %% (2) balance and stack
+    \begin{scope}[xshift=35.88mm]
+      \draw (0,0) rectangle (30,40);
+      \fill[blk] (2,18) rectangle (14,38);
+      \fill[blk] (16,18) rectangle (28,38);
+      \draw (2,5.5) -- (9,5.5);
+      \fill[txt] (2,2.5) rectangle (20,4);
+      \draw[densely dashed] (2,6.5) rectangle (28,14);
+      \draw[|-|] (31.5,14) -- (31.5,18);
+      \node[lab,anchor=west] at (32,18.5) {space};
+      \draw[|-|] (31.5,6.5) -- (31.5,14);
+      \node[lab,anchor=west,align=left] at (32,8.5) {rest};
+      \node[lab,above] at (15,41) {\textbf{(2) Balance and stack}};
+      \node[lab,below,align=center] at (15,-1) {stack the balanced column\\set at the top; move the\\footnotes to the bottom of\\the text area (\TeX{} side)};
+    \end{scope}
+    \draw[->] (77,30) -- node[lab,above,align=center] {change} (91,30);
+    %% (3) continue in the remaining height
+    \begin{scope}[xshift=71.76mm]
+      \draw (0,0) rectangle (30,40);
+      \fill[blk] (2,18) rectangle (14,38);
+      \fill[blk] (16,18) rectangle (28,38);
+      \fill[txt] (2,6.5) rectangle (9.33,14);
+      \fill[txt] (11.33,6.5) rectangle (18.67,14);
+      \fill[txt] (20.67,10) rectangle (28,14);
+      \draw (2,5.5) -- (9,5.5);
+      \fill[txt] (2,2.5) rectangle (20,4);
+      \node[lab,above] at (15,41) {\textbf{(3) Continue}};
+      \node[lab,below,align=center] at (15,-1) {\LaTeX{} builds columns of\\the remaining height with\\the new number};
+    \end{scope}
+    \draw[->] (123,30) -- node[lab,above,align=center] {end of\\page} (137,30);
+    %% (4) output
+    \begin{scope}[xshift=107.64mm]
+      \draw (0,0) rectangle (30,40);
+      \fill[blk] (2,18) rectangle (14,38);
+      \fill[blk] (16,18) rectangle (28,38);
+      \fill[txt] (2,6.5) rectangle (9.33,14);
+      \fill[txt] (11.33,6.5) rectangle (18.67,14);
+      \fill[txt] (20.67,6.5) rectangle (28,14);
+      \draw (2,5.5) -- (9,5.5);
+      \fill[txt] (2,2.5) rectangle (20,4);
+      \node[lab,above] at (15,41) {\textbf{(4) Output}};
+      \node[lab,below,align=center] at (15,-1) {output the stacked column\\sets, the last column set\\and the footnotes together};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{\baselineskip}
+  \begin{tikzpicture}[alg,x=.78mm,y=.92mm,
+      txt/.style={fill=black!18},blk/.style={fill=black!32},fl/.style={fill=black!55}]
+    %% at the change: the columns and floats that LaTeX placed
+    \begin{scope}
+      \draw (0,0) rectangle (30,40);
+      \fill[txt] (2,10) rectangle (14,38);
+      \fill[fl] (2,2) rectangle (14,8);
+      \fill[fl] (16,32) rectangle (28,38);
+      \fill[txt] (16,26) rectangle (28,30);
+      \draw[very thick] (16,26) -- (28,26);
+      \node[lab,anchor=east] at (-1,35) {top float};
+      \draw (-1,35) -- (16,35);
+      \node[lab,anchor=east] at (-1,5) {bottom float};
+      \draw (-1,5) -- (2,5);
+      \fill[fl] (36,17) rectangle (54,22);
+      \node[lab,below,align=center] at (45,16.5) {deferred\\full-width\\float};
+      \node[lab,above] at (15,41) {\textbf{At the change}};
+      \node[lab,below,align=center] at (15,-1) {the floats that \LaTeX{} placed\\(the bottom float is at the\\bottom of the text area)};
+    \end{scope}
+    \draw[->] (31,30) -- node[lab,above,align=center] {balance\\and stack} (59,30);
+    %% after balancing and stacking
+    \begin{scope}[xshift=46.8mm]
+      \draw (0,0) rectangle (30,40);
+      \fill[blk] (2,22) rectangle (14,38);
+      \fill[fl] (2,14) rectangle (14,20);
+      \fill[fl] (16,32) rectangle (28,38);
+      \fill[blk] (16,14) rectangle (28,30);
+      \fill[fl] (2,7) rectangle (28,12);
+      \node[lab,anchor=west] at (31,35) {top float: top of a column of the column set};
+      \draw (28,35) -- (31,35);
+      \node[lab,anchor=west] at (31,17) {bottom float: bottom of a column of the column set};
+      \draw (14,17) -- (31,17);
+      \node[lab,anchor=west] at (31,9.5) {full-width float: below the column set};
+      \draw (28,9.5) -- (31,9.5);
+      \node[lab,anchor=west] at (31,3.5) {the next column set continues below this};
+      \node[lab,above] at (15,41) {\textbf{After balancing and stacking}};
+      \node[lab,below,align=center] at (15,-1) {floats are completed within the\\column set where they are written};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Renewing the column set in the middle of a page}
+  \label{fig:alg-block}
+\end{figure}
+
+Floats are completed within the column set where they are written (the lower part of
+figure~\ref{fig:alg-block}; section~\ref{sec:floats}). When the columns are balanced
+in step 2, they are placed as follows.
+\begin{itemize}
+  \item A top float is placed at the top of a column of that column set, and a bottom
+    float at the bottom of a column of that column set (as in
+    figure~\ref{fig:alg-bottom}, it rises from the bottom of the text area to the
+    bottom of the balanced column set). In both cases this is the top or bottom of
+    the column set, not of the page.
+  \item Column floats that \LaTeX{} has not placed yet (deferred floats) are put at
+    the top of the columns of that column set.
+  \item Deferred full-width floats are placed in the full width below that column set.
+    On a page with stacked column sets, \LaTeX{} is not allowed to place full-width
+    floats (at the top of the page they would come above the preceding column sets,
+    at the bottom below the following ones).
+  \item If the column set does not fit on the page with the floats, the page ends with
+    the main text only, balanced, and the floats are placed at the top of the next
+    page as a column set with the original number of columns before the number
+    changes.
+\end{itemize}
+Thus a float with the preceding column width never goes into a column set after the
+change of the number of columns.
+
+The upper part of figure~\ref{fig:alg-block} is the flow of a change from two to
+three columns (\opt{footnote=page}). (1) The columns that \LaTeX{} built up to the
+change are (2) balanced (the dark bands) and stacked at the top of the page, and the
+footnotes of that column set are moved to the bottom of the text area. The remaining
+height without the space between column sets and the footnote area (the dashed frame)
+becomes the column height of the next column set. (3) \LaTeX{} builds columns of the
+remaining height with the new number, and (4) at the last column of the page they are
+output together with the stacked column sets. The lower part of the figure shows the
+floats (the darkest boxes). The top float and the bottom float are placed at the top
+and the bottom of the columns of the balanced column set, and the deferred full-width
+float is placed in the full width below that column set.
+
+The \TeX{} side (\texttt{evenend.sty}) and the Lua side (\texttt{evenend.lua})
+exchange data many times during typesetting. Figure~\ref{fig:alg-lua} shows when
+which side does what. The \TeX{} side takes care of passing boxes and registers, and
+of putting the column boxes side by side and outputting the page. The Lua side takes
+care of traversing the items in a box one by one and measuring them, of rewriting
+glue, and of copying the material and trying many divisions (\TeX{} macros cannot
+traverse the contents of a finished box). A column set inside a box (the
+\texttt{multicols} environment in a \pkg{tcolorbox}, and so on) does not use the
+output routine; the Lua side (\texttt{boxbalance}) divides it on the spot and makes it
+one box.
+
+Figure~\ref{fig:alg-lua} is arranged in the order of time from the top. The gray
+boxes are the processing on the Lua side, and the names in parentheses are functions
+of \texttt{evenend.lua}. (2) happens for every column, (3) on the pages that are not
+balanced, and (4) to (6) on the balancing occasions and on every page with
+\opt{footnote=page}.
+
+\subsection{Implementation}
+
+\begin{figure}[p]
+  \centering
+  \begin{tikzpicture}[alg,
+      tx/.style={proc=18\zw,anchor=north},
+      lu/.style={proc=26.5\zw,anchor=north,fill=black!7},
+      when/.style={font=\small\bfseries}]
+    \matrix[row sep=1.5mm,column sep=17.5mm,nodes={anchor=north}] {
+      \node[when] {\TeX{} side (\texttt{evenend.sty})}; & \node[when] {Lua side (\texttt{evenend.lua})}; \\
+      \node[tx] (t1) {{\bfseries (1) While the main text is set}\\For each \cs{footnote}, give the contents of the footnote an attribute with a number and put a mark with the same number just after the line of the reference}; &
+      \node[lu] (l1) {Issue the footnote number (\texttt{newfn}). Make the mark (a whatsit) to be put just after the line (\texttt{anchor})}; \\
+      \node[tx] (t2) {{\bfseries (2) Every time a column is completed}\\Just before \cs{@makecol}, pass the main text of the column (\cs{box255}), the footnotes (\cs{box}\cs{footins}) and the boxes of the top and bottom floats}; &
+      \node[lu] (l2) {Copy and keep the main text and the footnotes of the column. Also remember the glue discarded at the column break (\texttt{capture}). Take copies of the floats (\texttt{addfloat})}; \\
+      \node[tx] (t3) {{\bfseries (3) Just after \LaTeX{} builds a column}\\On a page that is not balanced, pass the finished column box, receive the ends of the rule and draw the column rule}; &
+      \node[lu] (l3) {Traverse the column box and measure, from the ink bounds, the ends of the rule that avoid a column-spanning float (\texttt{colrule}). Check whether the lines after floats are on the line grid (\texttt{gridcheck})}; \\
+      \node[tx] (t4) {{\bfseries (4) On a balancing occasion, and when a page is rebuilt}\\Pass the number of columns, the column height, the line pitch, \cs{topskip}, the spaces around floats and the options (\cs{evenend@balance})}; &
+      \node[lu] (l4) {\texttt{balance}:\\
+        $\bullet$ join the main text of all the columns into one run and mark the floats in the main text\\
+        $\bullet$ for each candidate arrangement of the floats, copy the material, divide it with \cs{vsplit} and find the smallest height that fits\\
+        $\bullet$ follow the marks of the lines and find which column each footnote went into\\
+        $\bullet$ measure the visible bottom of each column (the baseline of the last line, the depth, what sticks out of a box)\\
+        $\bullet$ \opt{floatgrid}: rewrite the glue around the floats in the main text\\
+        $\bullet$ stretch the glue, attach the floats and the footnotes, and build the column boxes}; \\
+      \node[tx] (t5) {{\bfseries (5) Just after balancing}\\Receive the column boxes one by one, draw the column rules and put them side by side. Also receive the boxes of the footnotes of the page and of the full-width floats}; &
+      \node[lu] (l5) {Return the column boxes and the ends of the rules (\texttt{getcolumn}), the footnotes of the page (\texttt{getfn}) and the full-width floats (\texttt{getdbl}). Put the balanced height and so on into dimen registers of \TeX{}}; \\
+      \node[tx] (t6) {{\bfseries (6) When some main text does not fit}\\When a page is rebuilt with \opt{footnote=page}, return the remaining material from the output routine to the main vertical list}; &
+      \node[lu] (l6) {Wrap the footnotes attached to the remaining main text in \cs{insert} again and return them (\texttt{getpush}). Fix the page-break penalty after the material is returned (\texttt{fixcontrib})}; \\
+      \node[tx] (t7) {{\bfseries (7) When a page is output}\\Output the stacked column sets and the balanced column set together and update the running heads}; &
+      \node[lu] (l7) {Collect the marks from the main text of the page in reading order (\texttt{collectmarks}). Clear the material that was kept (\texttt{reset})}; \\
+    };
+    \draw[<->] (t1.east |- l1.north) ++(0,-5mm) coordinate (a) -- node[lab,above] {number} (a -| l1.west);
+    \draw[->] (t2.east |- l2.north) ++(0,-5mm) coordinate (a) -- node[lab,above] {material} (a -| l2.west);
+    \draw[<->] (t3.east |- l3.north) ++(0,-5mm) coordinate (a) -- node[lab,above,align=center] {box, ends} (a -| l3.west);
+    \draw[->] (t4.east |- l4.north) ++(0,-5mm) coordinate (a) -- node[lab,above,align=center] {sizes} (a -| l4.west);
+    \draw[<-] (t5.east |- l5.north) ++(0,-5mm) coordinate (a) -- node[lab,above,align=center] {boxes, sizes} (a -| l5.west);
+    \draw[<-] (t6.east |- l6.north) ++(0,-5mm) coordinate (a) -- node[lab,above] {rest of text} (a -| l6.west);
+    \draw[<-] (t7.east |- l7.north) ++(0,-5mm) coordinate (a) -- node[lab,above] {marks} (a -| l7.west);
+    \foreach \a/\b in {t1/t2,t2/t3,t3/t4,t4/t5,t5/t6,t6/t7} \draw[->,black!50] (\a.south) -- (\b.north);
+  \end{tikzpicture}
+  \caption{The exchanges between the \TeX{} side and the Lua side}
+  \label{fig:alg-lua}
+\end{figure}
+
+
+\begin{figure}[tb]
+  \centering
+  \begin{tikzpicture}[alg,node distance=4mm and 13mm]
+    \node[proc=19\zw] (join) {1.\ Join the main text of all the columns into one vertical list};
+    \node[proc=19\zw,below=of join] (cand) {2.\ List the candidate arrangements of the column floats (keeping the order of the numbers; not moving a float to a column before the one where \LaTeX{} placed it)};
+    \node[proc=19\zw,below=of cand] (search) {3.\ For each candidate, try dividing with \cs{vsplit} at the column height $h$ (subtracting the heights of the floats and the footnotes in each column) and find the smallest $h$ that fits by bisection (to 1pt)};
+    \node[proc=19\zw,below=of search] (choose) {4.\ Choose the candidate with the smallest $h$ (if the difference is less than one line, the one that moves fewer floats)};
+    \node[cond=15\zw,below=of choose] (mis) {Does the division balance (is the rightmost column not taller than the others)?};
+    \node[proc=19\zw,below=of mis] (build) {5.\ Build the columns: make the visible bottoms even, and stretch the glue in the columns that do not reach. The rightmost column may be short};
+    \node[proc=19\zw,below=of build] (fn) {6.\ Place the footnotes (\opt{page}: in the full width at the bottom of the text area; \opt{column}: at the bottom of the column of the reference)};
+    \node[proc=10\zw,right=of mis] (raise) {Raise $h$ by 1pt at a time and divide again};
+    \node[proc=10\zw,right=of search] (relax) {When it does not fit: give up rounding to the line pitch $\to$ give up \opt{floatgrid} $\to$ go back to the way \LaTeX{} set the page (warning)};
+    \draw[->] (join) -- (cand);
+    \draw[->] (cand) -- (search);
+    \draw[->] (search) -- (choose);
+    \draw[->] (choose) -- (mis);
+    \draw[->] (mis) -- node[lab,right] {yes} (build);
+    \draw[->] (build) -- (fn);
+    \draw[->] (mis) -- node[lab,above] {no} (raise);
+    \draw[->] (raise.south) |- (build.east);
+    \draw[->,densely dashed] (search) -- (relax);
+  \end{tikzpicture}
+  \caption{The procedure of balancing the columns}
+  \label{fig:alg-balance}
+\end{figure}
+
+\begin{enumerate}
+  \item When each column is output (just before \cs{@makecol}), the raw material of
+    the column (\cs{box255}), the glue and other items discarded at the column break,
+    the footnotes (\cs{box}\cs{footins}) and copies of the column floats are kept on
+    the Lua side.
+  \item Each footnote gets a number as an attribute of \LuaTeX{}, and a mark with the
+    same number (a whatsit put just after the line with \cs{vadjust}) is put at the
+    reference in the main text.
+  \item When the last column of the last page is output by the forced break of
+    \cs{clearpage}, the material of all the columns of the page is joined again into
+    one vertical list. Then the smallest column height that fits is searched for, and
+    the list is divided again with \cs{vsplit}.
+  \item The columns are rebuilt, the full-width floats are added, and the page is
+    output.
+  \item With \opt{footnote=page}, on the pages other than the last, too, the material
+    is joined again when the last column is output and divided at the height of the
+    text area minus the footnote area of the page. The main text that does not fit is
+    sent back from the output routine to the main vertical list, with its footnotes
+    put back into \cs{insert}.
+\end{enumerate}
+
+With \opt{footnote=column}, the typesetting of the pages other than the last is the
+same as without this package.
+
+The warning that a column built by \LaTeX{} is overfull is given only when the page is
+output without being rebuilt. No warning is given for columns that evenend rebuilds
+later.
+
+This package replaces \cs{@outputdblcol} (the output routine of the multi-column
+mode). Three or more columns are also handled there.
+
+\subsection{Formalization and proofs}
+
+The definition of the problem that evenend solves, the formalization of the procedure
+that constructs a solution, the proofs of its properties, and the correspondence with
+the concepts of \TeX{} (\cs{box}255, inserts, marks and so on) are in a separate
+document, \texttt{evenend-theory-en.pdf} (the formalization document).
+
+\subsection{Typography}
+
+What is made even and what is not as the composition of a page, and what takes
+priority when not everything can be made even, are described from the viewpoint of
+macro-typography in a separate document, \texttt{evenend-typography-en.pdf} (the
+typography document).
+
+\section{Environments compatible with multicol}\label{sec:multicol}
+
+Unless \pkg{multicol} is loaded, environments and commands with the same syntax are
+provided (the \texttt{multicols} and \texttt{multicols*} environments and the commands
+\cs{columnbreak}, \cs{flushcolumns} and \cs{raggedcolumns}). The
+\texttt{evenendmulticols} environment, which can be used even when \pkg{multicol} is
+loaded, is also provided (the column gap and so on can be specified).
+\begin{code}
+\begin{evenendmulticols}[columnsep=1\zw,columnseprule=0pt]{3}[preface]
+...
+\end{evenendmulticols}
+\end{code}
+\begin{code}
+\begin{multicols}{3}[\section{A section in three columns}]
+...
+\columnbreak
+...
+\end{multicols}
+\end{code}
+\begin{itemize}
+  \item The \texttt{multicols} environment changes the number of columns at its
+    beginning (a preface, if any, is set in one column) and returns to the original
+    number at its end. The contents are balanced as a block.
+  \item The \texttt{multicols*} environment does not balance at its end
+    (\cs{evenendcolumns*}).
+  \item \cs{columnbreak} breaks the column there. In the middle of a paragraph the
+    column is broken after that line (the paragraph is not ended, as in
+    \pkg{multicol}). It is also respected on balanced pages and in blocks (the broken
+    column is left open at the bottom). When the material before \cs{columnbreak}
+    exceeds the column by no more than \cs{baselineskip}, it is put into that column,
+    as in \pkg{multicol} (except in the rightmost column).
+  \item The same line breaking as \pkg{multicol}: \cs{multicoltolerance} and
+    \cs{multicolpretolerance} (9999 and $-1$ by default) are used, and
+    \cs{emergencystretch} is the number of columns times 4pt. \cs{multicolsep}
+    (\verb|12pt plus 4pt minus 3pt| by default) is left before and after the columns
+    (or the preceding space if it is larger, also when \cs{nobreak} or the like
+    follows that space); if a line precedes, the first line of the columns is put at
+    a multiple of the line pitch from that line. If less than \cs{premulticols} (50pt
+    by default) is left on the page when the environment begins, the page is broken.
+    The columns are balanced in the same way as \pkg{multicol} (for column sets
+    without footnotes and floats).
+  \item \cs{flushcolumns} and \cs{raggedcolumns} (as in \pkg{multicol}): whether the
+    columns are stretched to the column height so that the bottoms are even, or set at
+    their natural height. They apply both to the full pages in the middle of the
+    environment and to the balanced page at its end (on the balanced page with
+    \cs{raggedcolumns}, as in \pkg{multicol}, the columns divided at the same height
+    are not stretched, so a column to the left is longer or the same). A change inside
+    an environment holds until the end of that environment. If neither is used, the
+    full pages follow the setting of the class (\cs{flushbottom}, \cs{raggedbottom})
+    and the columns of the balanced page are stretched.
+  \item When returning to one column, the last one-column column set is not balanced
+    but stacked as it is (\cs{vfill} and the like stretch as glue of the page).
+    However, when it has footnotes or column floats, or, with \opt{floatgrid}, floats
+    in the main text or tall boxes, it is built like the other column sets.
+  \item When the one-column text after a \texttt{multicols} environment has a top
+    float, the float is placed \cs{multicolsep} apart from the preceding column set
+    (before v20261126.0 it overlapped the last line of the preceding column set).
+  \item A \texttt{multicols} environment cannot be put inside a \texttt{multicols}
+    environment without a box in between (with a box it can; section~\ref{sec:nest}).
+    It cannot be used inside lists either. The space before the preface (the third
+    argument) is not used.
+\end{itemize}
+In the main text of a page the environments are used in the multi-column mode, so for
+a one-column document load the package with \opt{columns=1} (the document stays in the
+multi-column mode with the number of columns at loading being 1, and is set in one
+column throughout. The class option \opt{twocolumn} may or may not be given;
+section~\ref{sec:twocolumn}).
+\begin{code}
+\documentclass{jlreq}
+\usepackage[columns=1]{evenend}
+\end{code}
+
+\nidan
+\subsection{Column sets inside boxes}\label{sec:boxcols}
+
+Inside a box of \pkg{tcolorbox}, a \texttt{minipage}, a \cs{parbox}, a float and so on
+(in internal vertical mode), the \texttt{multicols} and \texttt{evenendmulticols}
+environments build the columns on the spot, without the output routine, and make them
+one box (they can be used also in a document that is not in the multi-column mode;
+figure~\ref{fig:box}). The samples of figure~\ref{fig:box} are
+\texttt{evenend-sample-box.tex} and \texttt{evenend-sample-span.tex}.
+
+\begin{figure}[tb]
+  \centering
+  \fbox{\includegraphics[page=1,width=\evsw]{evenend-sample-box.pdf}}
+  \caption{Column sets inside \pkg{tcolorbox}}
+  \label{fig:box}
+\end{figure}
+\begin{code}
+\begin{tcolorbox}[title=A box in two columns]
+A paragraph before.
+\begin{multicols}{2}
+...
+\end{multicols}
+A paragraph after.
+\end{tcolorbox}
+\end{code}
+\begin{itemize}
+  \item The contents are set in the column width (decided from the line length inside
+    the box, the number of columns and the column gap), divided into the columns in
+    the same way as \pkg{multicol} and balanced (the column height and the division
+    are the same as with \pkg{multicol}). The baselines of the first lines of the
+    columns agree. The rightmost column and a column that ends with \cs{columnbreak}
+    are left open at the bottom.
+  \item \cs{multicolsep} is left before and after, as in \pkg{multicol}. If a line
+    precedes, the baseline of the first line of the columns is put at a multiple of
+    the line pitch from that line. At the beginning of a box, the top of the first
+    line is at the top of the box (as for an ordinary first line).
+  \item The column gap and the column rule are \cs{columnsep} and \cs{columnseprule}
+    at the beginning of the environment, or the values of the keys \opt{columnsep} and
+    \opt{columnseprule} of \texttt{evenendmulticols}.
+  \item Footnotes inside a box are placed below the box as footnotes of that box (as
+    in a \texttt{minipage}).
+  \item The columns become one box, so even a breakable \pkg{tcolorbox}
+    (\texttt{breakable}) is not broken across pages in the middle of the columns (it
+    can be broken between the paragraphs before and after).
+  \item \cs{evenendcolumns} cannot be used inside a box. A column set cannot be built
+    inside a column set inside a box (section~\ref{sec:nest}).
+\end{itemize}
+
+\subsection{Nested column sets}\label{sec:nest}
+
+Column sets can be nested up to two levels: a box is put in a column of the column set
+of the page, and the inside of the box is set in columns again
+(figure~\ref{fig:nest}). The box may be anything that sets its contents in internal
+vertical mode: a \texttt{minipage}, a \cs{parbox}, a float (the \texttt{figure}
+environment and so on), a box of \pkg{tcolorbox} and so on. No additional package is
+needed. The column set of the page may be that of the class, one renewed by
+\cs{evenendcolumns}, or a \texttt{multicols} environment in the main text. In
+figure~\ref{fig:nest} (\texttt{evenend-sample-nest.tex}), a framed \texttt{minipage},
+a float and a \pkg{tcolorbox} are put in the columns of a two-column page, and the
+inside of each is set in two columns. The right is the last page, where the outer
+columns are balanced.
+
+\begin{figure*}[tb]
+  \centering
+  \fbox{\includegraphics[page=1,width=\evsw]{evenend-sample-nest.pdf}}\hspace{2\zw}%
+  \fbox{\includegraphics[page=2,width=\evsw]{evenend-sample-nest.pdf}}
+  \caption{Nested column sets}
+  \label{fig:nest}
+\end{figure*}
+Inside a \texttt{minipage} (if no frame is needed, remove \cs{fbox} and make the width
+\cs{linewidth}):
+\begin{code}
+\documentclass[twocolumn]{jlreq}
+\usepackage{evenend}
+...
+Main text.
+
+\noindent\fbox{\begin{minipage}{\dimexpr
+  \linewidth-2\fboxsep-2\fboxrule\relax}
+\begin{multicols}{2}
+...
+\end{multicols}
+\end{minipage}}
+
+Main text.
+\end{code}
+Inside a float (to change the column gap and the column rule, use the
+\texttt{evenendmulticols} environment):
+\begin{code}
+\begin{figure}[t]
+\begin{evenendmulticols}[columnsep=1\zw,
+  columnseprule=0pt]{2}
+...
+\end{evenendmulticols}
+\caption{Two columns inside a float}
+\end{figure}
+\end{code}
+Inside a \pkg{tcolorbox}:
+\begin{code}
+\begin{tcolorbox}[title=Two columns in a box]
+\begin{multicols}{2}
+...
+\end{multicols}
+\end{tcolorbox}
+\end{code}
+\begin{itemize}
+  \item The inner column set is built on the spot as a column set inside a box
+    (section~\ref{sec:boxcols}) and made one box. The column width is decided by the
+    line length inside the box, the number of columns and the column gap.
+  \item Seen from the outer column set, the box that holds the inner column set is one
+    box of a fixed height. It is divided into the columns like the other items of the
+    main text, and on the last page the outer columns are balanced. The column is not
+    broken in the middle of the box (even a breakable \pkg{tcolorbox} is not broken in
+    the middle of the columns).
+  \item Boxes may be nested (a column set in a \texttt{minipage} in a float or in a
+    \pkg{tcolorbox}, and so on).
+  \item Three levels are not possible. Inside a column set inside a box, no further
+    column set can be built, even with a box in between. Nor can a \texttt{multicols}
+    environment be put inside a \texttt{multicols} environment of the main text
+    without a box in between. Both give an error
+    (\msg{Nested multicols is not supported}), and the contents of the inner
+    environment are set without columns.
+  \item A box in a column has a short line length, so when its inside is divided into
+    columns again, check the number of characters per line, using a smaller type size
+    and so on.
+\end{itemize}
+
+\nidan
+\section{Running heads}\label{sec:marks}
+
+In the multi-column mode, the information for the running heads (marks such as
+\cs{markboth}) is updated only once, when the page is output. The marks are collected
+from the whole main text of the page in reading order (blocks from the top, columns
+from the left, and from the top within a column) and updated in the same way as in
+one-column text. On balanced columns and stacked blocks, too, the first and last
+marks for the running head are the first and last ones of the main text of the page.
+The column-by-column update of \LaTeX{} for two-column text is not used.
+
+In \LaTeX{} releases before \mbox{2025-06-01}, \cs{leftmark} and \cs{rightmark} use
+the marks of \TeX{} (\cs{firstmark}, \cs{botmark}). In that case the first and last
+of the marks collected from the whole page are used in place of \cs{firstmark} and
+\cs{botmark} (on a page without marks, the last mark of the preceding page).
+
+\section{Use with other packages}
+
+\begin{itemize}
+  \item \pkg{hyperref}: can be used together.
+  \item \pkg{stfloats}: can be used together. The columns are balanced also with
+    full-width floats at the bottom.
+  \item \pkg{gyoudori}: can be used together (it is not required).
+    Section~\ref{sec:gyoudori} describes what changes.
+  \item \pkg{tcolorbox}: can be used together. A box in the main text (taller than 1.5
+    lines) is treated as a unit that cannot be divided, like a float in the main text,
+    and with \opt{floatgrid} the lines after it are put on the line grid. A breakable
+    box (\texttt{breakable}) is balanced with the column broken where tcolorbox broke
+    it. With the key \texttt{evenend breakable} on the box, the division that makes
+    the bottoms of the columns even on a balanced page is computed and written to the
+    \texttt{.aux} file, and passed to \texttt{break at} of tcolorbox at the next run
+    (when the division changes, a warning asks for a rerun).
+    \texttt{evenend min first=}\textit{length} (written after
+    \texttt{evenend breakable}) is the minimum height of the first part of the box; if
+    the first part would be lower, the box is not broken but sent to the next column.
+    Boxes made into floats can also be used. To set columns inside a box, use the
+    \texttt{multicols} or \texttt{evenendmulticols} environment
+    (section~\ref{sec:boxcols}).
+  \item \pkg{multicol}: if it is loaded, the \texttt{multicols} environment and
+    \cs{columnbreak} are those of \pkg{multicol} (separate from the column sets of
+    evenend).
+  \item \pkg{flushend}, \pkg{balance} and other packages that replace
+    \cs{@outputdblcol}: cannot be used together.
+\end{itemize}
+
+\section{Relation to \pkg{gyoudori}}\label{sec:gyoudori}
+
+evenend does not depend on \pkg{gyoudori} (a package for gyou-dori, that is, spacing
+on the line grid). All the features in this manual can be used without loading
+\pkg{gyoudori}. The descriptions that hold only when \pkg{gyoudori} is used together
+are marked with \gydep{} in the text. The descriptions without the mark hold with or
+without \pkg{gyoudori}. Table~\ref{tab:gyoudori} shows the differences.
+%% The three-column table is put in a one-column block
+\ichidan
+\begin{table}[t]
+  \centering\small
+  %% Cells: ragged right, with the line pitch of the small size
+  \newcolumntype{Q}{>{\raggedright\arraybackslash\setlength\baselineskip{1.35em}}p{.3\linewidth}}%
+  \begin{tabular}{QQQ}
+    \hline
+    Feature & evenend alone & With \pkg{gyoudori} \\
+    \hline
+    Balancing the last page and blocks, changing the number of columns,
+      column-spanning floats, footnotes &
+      done by evenend & no change (headings and float boxes with gyou-dori are
+      handled as material as they are) \\
+    Rebuilding the pages with \opt{footnote=page} & done by evenend & no change \\
+    Gyou-dori of headings (assumed by \opt{headingskip}) & the heading boxes of the
+      class (\pkg{jlreq} and the like) are used & no change \\
+    Position of the lines around floats in the columns built by evenend &
+      adjusted by \opt{floatgrid} &
+      a float with gyou-dori has a height that is a multiple of the line pitch, so
+      \opt{floatgrid} adds nothing and uses it as it is \\
+    Position of the lines around floats on the full pages that \LaTeX{} builds with
+      \opt{footnote=column} &
+      not adjusted (as \LaTeX{} sets them) & on the grid with gyou-dori by the
+      \opt{float} option \\
+    Position of the contents when a deferred float is put into a balanced column set &
+      placed at the top or the bottom as the box is & given gyou-dori again as a top
+      float through the hook \texttt{evenend/deferredfloat} \\
+    \hline
+  \end{tabular}
+  \caption{Differences when \pkg{gyoudori} is used together}
+  \label{tab:gyoudori}
+\end{table}
+
+%% The lines after the table stay in the one-column block
+The combination with \pkg{gyoudori} is tested in \texttt{test/gy/} (a batch test with
+the \opt{float} option of \pkg{gyoudori}) and in the documents with \pkg{gyoudori} of
+the exhaustive random tests (section~\ref{sec:randtest}).
+
+\nidan
+\section{Limitations}
+
+\begin{itemize}
+  \item In a balanced column set, footnotes are not split across columns.
+  \item A column float is placed in the column where \LaTeX{} placed it or a later
+    one. Its order relative to its reference is not guaranteed.
+  \item The side of \cs{marginpar} is not recomputed.
+  \item Vertical writing is not supported.
+  \item \opt{floatgrid} applies only to the columns built by evenend (all the pages
+    with \opt{footnote=page}; the balanced column sets with \opt{footnote=column}). On
+    the full pages that \LaTeX{} builds as usual with \opt{footnote=column}, the lines
+    after a float whose height is not a multiple of the line pitch are off the grid.
+    \gydep{} They are on the grid if the floats are given gyou-dori by \pkg{gyoudori}.
+  \item When the main text of a page is rebuilt with \opt{footnote=page}, the main
+    text that does not fit is sent back to the next page, but the column floats that
+    \LaTeX{} placed on that page stay there. A float may come on the page before its
+    reference.
+  \item When the main text of a page is rebuilt with \opt{footnote=page} and material
+    that cannot be divided (a box and so on) is taller than the column height, it is
+    placed sticking out of the column if there is nothing else on the page (neither a
+    block nor a full-width float), and sent to the next page otherwise.
+  \item With \opt{footnote=page}, the height of a balanced column set is limited to
+    above the footnotes of the page (up to the baseline of the last line). What sticks
+    out below, such as the contents of the last box sticking out of the box, goes into
+    the space above the footnotes.
+  \item In a block built of deferred floats only, the floats cannot be divided, so the
+    bottoms of the columns may not be even.
+  \item \cs{evenendcolumns} cannot be used inside list environments and the like (use
+    it between paragraphs).
+  \item When a footnote that is not split is long and the balanced column set does not
+    fit in the rest of the page, the page is not balanced and goes back to the way
+    \LaTeX{} set it (with a warning).
+  \item With \pkg{jlreq}, when a footnote and a column float or a full-width float are
+    in the same column, a column that \LaTeX{} builds as usual may be slightly
+    overfull (this happens without evenend, too).
+  \item In \LaTeX{} releases without the socket \texttt{build/column/outputbox} (the
+    stacking order in a column), such as \mbox{2024-11-01}, in a column that \LaTeX{}
+    builds as usual with \opt{footnote=column}, the footnotes are placed above the
+    float even if there is a column-spanning float at the bottom (the stacking order
+    of that \LaTeX{}). \opt{spanfootnote=bottom} applies only to the columns that
+    evenend rebuilds (the balanced column sets).
+\end{itemize}
+\nidan
+\section{Files}
+
+%% File names follow one another, so the lines are set ragged right
+{\raggedright
+\begin{description}
+  \item[\texttt{tex/}] \texttt{evenend.sty}, \texttt{evenend.lua}
+    (in \texttt{tex/lualatex/evenend/} of the TEXMF tree)
+  \item[\texttt{doc/}] This manual (\texttt{evenend-en.tex}),
+    the formalization and proofs (\texttt{evenend-theory-en.tex}),
+    the typography document (\texttt{evenend-typography-en.tex}),
+    their Japanese versions (\texttt{evenend-ja.tex}, \texttt{evenend-theory-ja.tex},
+    \texttt{evenend-typography-ja.tex}),
+    the samples (\texttt{evenend-sample.tex}, \texttt{evenend-sample-column.tex},
+    \texttt{evenend-sample-switch.tex}, \texttt{evenend-sample-same.tex},
+    \texttt{evenend-sample-colsep.tex},
+    \texttt{evenend-sample-box.tex}, \texttt{evenend-sample-nest.tex},
+    \texttt{evenend-sample-span.tex}, \texttt{evenend-sample-options.tex}) and the
+    PDF files typeset from them
+    (in \texttt{doc/lualatex/evenend/} of the TEXMF tree)
+  \item[\texttt{README.md}, \texttt{README-ja.md}] Overview (English, Japanese)
+  \item[\texttt{LICENSE}] The license (MIT)
+\end{description}
+}
+
+The GitHub repository
+\href{https://github.com/yuw/texmf-evenend}{\texttt{yuw/texmf-evenend}} has the
+following in addition.
+
+{\raggedright
+\begin{description}
+  \item[\texttt{lean/}] Files that check some of the examples, lemmas and propositions
+    of the formalization with the proof assistant Lean 4 (\texttt{check.sh} checks
+    them all)
+  \item[\texttt{test/}] Test documents and helper scripts (\texttt{run.sh},
+    \texttt{suite.sh}, \texttt{colbottoms.py}, \texttt{fuzz.sh},
+    \texttt{fuzzswitch.sh}, \texttt{blockcheck.py}, \texttt{gridcheck.py},
+    \texttt{fnfloat.sh}, \texttt{fnfloatcheck.py}, \texttt{pagefncheck.py},
+    \texttt{gridoffset.py}). \texttt{t11} to \texttt{t13} combine floats and changes
+    of the number of columns; \texttt{t14} is the column gap and the column rule of
+    each column set. \texttt{test/rand/} is the exhaustive test with randomly
+    generated documents (section~\ref{sec:randtest}). \texttt{test/tcb/} is the
+    combination with \pkg{tcolorbox}, \texttt{test/box/} column sets inside boxes,
+    \texttt{test/span/} column-spanning floats, \texttt{test/mc/} the
+    multicol-compatible environments and the running heads, and \texttt{test/gy/} a
+    batch test of the combination with the \opt{float} option of \pkg{gyoudori}
+    (\texttt{sweep.sh}; the location of \pkg{gyoudori} is given by the environment
+    variable \texttt{GYOUDORI})
+\end{description}
+}
+
+To typeset this manual, typeset the samples first.
+\begin{code}
+lualatex evenend-sample.tex
+lualatex evenend-sample-column.tex
+lualatex evenend-sample-switch.tex
+lualatex evenend-sample-same.tex
+lualatex evenend-sample-colsep.tex
+lualatex evenend-sample-box.tex
+lualatex evenend-sample-nest.tex
+lualatex evenend-sample-span.tex
+lualatex evenend-sample-options.tex
+lualatex evenend-en.tex
+lualatex evenend-en.tex
+\end{code}
+The formalization document does not use the samples.
+\begin{code}
+lualatex evenend-theory-en.tex
+lualatex evenend-theory-en.tex
+\end{code}
+The typography document includes the samples, so typeset it after them.
+\begin{code}
+lualatex evenend-typography-en.tex
+lualatex evenend-typography-en.tex
+\end{code}
+
+\nidan
+\section{Exhaustive random tests}\label{sec:randtest}
+
+\texttt{gen.py} in \texttt{test/rand/} generates documents at random. It varies the
+class (\pkg{jlreq}, \pkg{ltjsclasses}, \pkg{article}), the number of columns at
+loading, \opt{footnote}, \opt{floatgrid}, whether \pkg{gyoudori} is used, the number
+of blocks and their numbers of columns, and the numbers and sizes of paragraphs,
+footnotes and floats (top, bottom, in the main text, full-width). From number 100000
+on, it adds \cs{evenendclearpage}, \cs{onecolumn}\cs{twocolumn},
+\cs{twocolumn}\texttt{[\ldots]}, \pkg{hyperref} and long footnotes that cross pages.
+From number 200000 on, it further adds boxes of \pkg{tcolorbox} (unbreakable boxes,
+breakable boxes and boxes made into floats), \cs{columnbreak} and
+\cs{evenendcolumns*}. From number 300000 on, it further uses \opt{headingskip=block},
+specifies the column gap and the column rule of the column set at some of the
+changes, and sets the contents of some of the \pkg{tcolorbox} boxes in columns. From
+number 400000 on, it further adds column-spanning floats (\texttt{spanfigure}) to the
+column sets of two or more columns and uses \opt{spanfootnote=bottom} in some
+documents (column sets inside boxes only in column sets of two columns or fewer, with
+short contents).
+
+\texttt{check.py} checks the following for the typeset documents.
+\begin{itemize}
+  \item Errors, lost floats and overfull boxes
+  \item Whether the main text, the footnotes and the floats each appear exactly once
+  \item The bottoms of every balanced column set (measured by actually traversing the
+    finished column boxes)
+  \item Whether each footnote is at the very bottom of the column of its reference
+    (\opt{footnote=column}), or at the bottom of the text area on every page with no
+    main text below it (\opt{footnote=page})
+  \item Whether each float is within the column width and within the range of its own
+    block
+  \item With \pkg{jlreq}, whether the lines of the main text on the pages built by
+    evenend are on the line grid
+\end{itemize}
+What falls under the limitations above is counted separately as a limit, not as a
+problem. The standard set is 3400 documents: the basic 1000 (numbers 1 to 1000) and
+600 each with the additional elements (from numbers 100001, 200001, 300001 and
+400001); \texttt{std.sh} runs it (the numbers that failed before,
+\texttt{failed.txt}, are run first). The elements depend on the number, so running
+consecutive numbers such as 1 to 3400 does not test the additional elements.
+\begin{code}
+cd test/rand
+./std.sh result.txt
+./summary.py result.txt
+\end{code}
+In the standard 3400 documents there were no problems other than those that fall
+under the limitations. All the regression tests (this test, \texttt{suite.sh} and
+\texttt{fixed.sh}) can be run with \texttt{test/all.sh}. Notes for running them fast
+and reliably are in \texttt{test/NOTES.md}.
+
+\section{License}
+
+The MIT license (see \texttt{LICENSE} in the distribution).
+
+Copyright (c) 2026 Yuwsuke Kieda
+
+\end{document}

@@ -1,0 +1,866 @@
+%% evenend-typography-en.tex: the typography document of the evenend package (what is aligned, and
+%% how, in the composition of a page, from the viewpoint of macrotypography). English version of
+%% evenend-typography-ja.tex
+%% This document is itself set with evenend (three columns from below the title to Section 1.1,
+%% then two columns as a rule; a wide table in one column, some sections of plain text in three
+%% columns. It also uses column-spanning figures, column footnotes and columns in a box)
+%% Typeset three times with LuaLaTeX (until the page references settle). Typeset the samples
+%% (evenend-sample*.pdf) first
+
+\documentclass[twocolumn,paper=a4,fontsize=10pt,line_length=25zw]{jlreq}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+%% This document is itself set with evenend: three columns, footnotes at the bottom of each column
+%% (this document shows column footnotes), with column rules. When the number of columns changes at
+%% a section, the whole column set is lowered by the space above the heading
+\usepackage[columns=3,footnote=column,headingskip=block]{evenend}
+%% The column gap is 2zw for both three and two columns. The text area is 52zw wide (line_length=25zw
+%% of the class): 16zw columns in three columns, 25zw columns in two
+\setlength\columnsep{2\zw}
+\newcommand\sandan{\evenendcolumns[columnsep=2\zw]{3}}
+\newcommand\nidan{\evenendcolumns[columnsep=2\zw]{2}}
+\newcommand\ichidan{\evenendcolumns{1}}
+%% Ragged right (for short paragraphs and items)
+\newcommand\yurume{\rightskip=0pt plus 1fil\relax}
+
+\setlength\columnseprule{.25pt}
+%% No space before and after lists (with the default half-line space, the lines of the next column
+%% are off the line grid by half a line when a column breaks inside a list)
+\jlreqsetup{itemization_beforeafter_space={0pt,i=0pt}}
+
+%% Boxes: a plain style with a frame and a title
+\tcbset{colback=white,colframe=black!55,boxrule=.4pt,arc=0pt,left=1\zw,right=1\zw,
+  top=.4\baselineskip,bottom=.4\baselineskip,
+  colbacktitle=black!10,coltitle=black,fonttitle=\gtfamily\sffamily\small}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Typesetting with evenend},pdfauthor={Yuwsuke Kieda}}
+
+%% Logos (defined here unless the class or a package defines them)
+\providecommand\LuaTeX{Lua\TeX}
+\providecommand\LuaLaTeX{Lua\LaTeX}
+%% Command names, option names and file names are not broken across lines (put in \mbox)
+\newcommand\cs[1]{\mbox{\texttt{\textbackslash #1}}}
+\newcommand\opt[1]{\mbox{\texttt{#1}}}
+\newcommand\pkg[1]{\textsf{#1}}
+%% Pages of the samples of the options (evenend-sample-options.pdf): read from
+%% evenend-sample-options.pg, which is written when the samples are typeset
+\makeatletter\InputIfFileExists{evenend-sample-options.pg}{}{}\makeatother
+\newcommand\optpage[2][.4\linewidth]{%
+  \fbox{\includegraphics[page=\csname evs@#2\endcsname,width=#1]{evenend-sample-options.pdf}}}
+%% Two samples side by side, each with a legend below: \optpair{sample A}{legend A}{sample B}{legend B}
+\newcommand\optpair[5][.4\linewidth]{%
+  \begin{tabular}{@{}c@{\hspace{2\zw}}c@{}}
+    \optpage[#1]{#2} & \optpage[#1]{#4} \\[.3\baselineskip]
+    \small #3 & \small #5
+  \end{tabular}}
+%% Two pages of another sample side by side: \samplepair{file}{page A}{legend A}{page B}{legend B}
+\newcommand\samplepair[5]{%
+  \begin{tabular}{@{}c@{\hspace{2\zw}}c@{}}
+    \fbox{\includegraphics[page=#2,width=.4\linewidth]{#1}} &
+    \fbox{\includegraphics[page=#4,width=.4\linewidth]{#1}} \\[.3\baselineskip]
+    \small #3 & \small #5
+  \end{tabular}}
+%% Diagrams: drawn with x=1mm, y=-.25mm (1pt is 0.25mm vertically, downwards)
+%% \tycol[height]{x}{y}: the ground of a column, \tylines{x}{baseline of the first line}{lines}:
+%% lines of the main text, \tybox{x}{y}{height}: a float
+\newcommand\tycol[3][178]{\fill[black!8] (#2,#3) rectangle ++(20,#1);}
+\newcommand\tylines[3]{\foreach \tyi in {1,...,#3}
+  {\fill[black!22] (#1,{#2+(\tyi-1)*12-7}) rectangle ++(20,7);}}
+%% Floats: set in a whole number of lines. The height of the float with its caption is rounded up to
+%% a multiple of the line pitch, and one line is left between the float and the text (the lines
+%% after a float stay on the line grid on every page)
+\newcommand\gyou[1]{\setbox0\vbox{#1}%
+  \dimen0=\dimexpr\ht0+\dp0\relax
+  \count0=\numexpr\dimen0/\baselineskip\relax
+  \ifdim\dimexpr\baselineskip*\count0\relax<\dimen0 \advance\count0 1 \fi
+  \vbox to\count0\baselineskip{\box0\vss}}
+\AtBeginDocument{%
+  \setlength\textfloatsep{1\baselineskip minus 3pt}\setlength\dbltextfloatsep{\baselineskip}%
+  \setlength\intextsep{\baselineskip}\setlength\floatsep{\baselineskip}%
+  \setlength\dblfloatsep{\baselineskip}}
+%% Cells of the tables: ragged right, without paragraph indentation
+\newcolumntype{P}[1]{>{\parindent0pt\raggedright\arraybackslash}p{#1}}
+\newcommand\tybox[3]{\fill[black!50] (#1,#2) rectangle ++(20,#3);}
+
+%% English text: allow some extra stretch in the narrow columns, and do not break the package name
+\emergencystretch=2em
+\hyphenation{evenend gyou-dori}
+%% Names of the floats in the captions
+\renewcommand\figurename{Figure~}
+\renewcommand\tablename{Table~}
+
+\title{Typesetting with \pkg{evenend}\\[.5\baselineskip]
+  \large From the viewpoint of macrotypography}
+\author{Yuwsuke Kieda}
+\date{v20261209.0}
+
+\begin{document}
+\maketitle
+
+%% Figure 1 (the horizontal and the vertical reference; described in Section 2) is placed at the
+%% bottom of the first page, spanning the first two columns. The introduction fills the two columns
+%% above it, and Section 1 starts at the top of the third column
+\begin{spanfigure}[b]{2}
+\gyou{%
+  \centering
+  \begin{tikzpicture}[x=1.5mm,y=-.4mm]
+    \foreach \i in {0,...,12} {\draw[black!45,line width=.2pt] (-3,{10+\i*12}) -- (47,{10+\i*12});}
+    \tylines{0}{10}{13}
+    \tylines{24}{10}{4}\tybox{24}{55}{43}\tylines{24}{118}{4}
+    \draw[<->,line width=.3pt] (0,-10) -- node[above,font=\footnotesize,inner sep=1.5pt] {column} (20,-10);
+    \draw[<->,line width=.3pt] (24,-10) -- node[above,font=\footnotesize,inner sep=1.5pt] {column} (44,-10);
+    \draw[<->,line width=.3pt] (50,10) -- (50,22);
+    \node[anchor=west,font=\footnotesize] at (51,16) {line pitch};
+  \end{tikzpicture}
+  \caption{The horizontal and the vertical reference}
+  \label{fig:kijun}
+}
+\end{spanfigure}
+This document describes the pages that the evenend package sets, from the viewpoint of
+macrotypography: what is aligned in the composition of a page and what is not, and what
+takes priority when not everything can be aligned. It does not go into the workings of
+\TeX. How to use the package is in the manual; the procedure and the proofs of its
+properties are in the formalization document.
+
+The samples are set in Japanese, with \pkg{jlreq} at 8\,pt on A6 paper, and are shown at
+the same size except the figure spanning two columns (Figure~\ref{fig:span}). Only
+horizontal writing is treated\footnote{\yurume evenend does not support vertical
+writing.}. Where ``Requirements for Japanese Text Layout'' (W3C, 11 August 2020; JLReq
+below, see Section~\ref{sec:bunken}) is cited, the section number is given.
+
+\section{Macrotypography and evenend}
+
+
+\subsection{Scope of this document}
+
+Typography can be divided in two by the scale it deals with.
+%% Table 1 (the terms; Section 1.3) is placed at the top of the next page, in the full width
+\begin{table*}[t]
+\gyou{%
+  \centering\small
+  \begin{tabular}{P{.2\linewidth}P{.7\linewidth}}
+    \hline
+    Term & Meaning in this document \\
+    \hline
+    Text area & The area in which the main text is set. Running heads and page numbers are
+      not included \\
+    Column, column gap, column rule & A column is each of the areas into which the text
+      area is divided side by side; the column gap is the space between two columns; the
+      column rule is a rule drawn in the column gap \\
+    Column set & A continuous run of columns set with the same number of columns. With
+      evenend several column sets can be stacked on one page from the top (the manual also
+      calls them ``blocks'') \\
+    Line grid & The positions of the baselines of the lines, one line pitch apart from
+      the first line of the text area: the line positions fixed by the design of the text
+      area \\
+    Ink bounds, body & The ink bounds are the extent a character actually occupies. The
+      body is the outer frame of a character (the em box; a full-width square for a
+      full-width Japanese character) \\
+    Visible bottom & The bottom, as it appears to the eye, of whatever comes last in a
+      column (Section~\ref{sec:bottom}) \\
+    Unbalanced & Setting that stops where the lines end and does not adjust the number of
+      lines in the columns (the columns are filled one by one) \\
+    Full-width & Said of a float or a heading that extends over the full width of the
+      text area (all the columns) \\
+    Column-spanning & Said of a float that extends over some of the columns, such as two
+      columns of three \\
+    Floats & Figures and tables: things placed apart from the flow of the text (the
+      floats of \LaTeX) \\
+    \hline
+  \end{tabular}
+  \caption{Terms in this document}
+  \label{tab:yougo}
+}
+\end{table*}
+\begin{itemize}
+  \item Macrotypography: the overall composition of the page. The paper size and the text
+    area, the number and width of the columns, the margins, the placement of elements
+    such as headings, figures, tables and notes, the space between the elements, and
+    their alignment and balance.
+  \item Microtypography: the details of the text. The characters, the space between
+    them, the space around punctuation, where lines are broken, the treatment of line
+    heads and line ends, and the distance between lines (the line pitch).
+\end{itemize}
+evenend touches only the former. The lines of the main text are used as the class and
+\mbox{\LuaTeX-ja} have set them. Neither the characters in a line, nor the line length, nor
+the line pitch is changed. evenend decides anew where on the page the finished lines,
+the floats and the footnotes are placed.
+
+The line pitch has two sides. Choosing its value adjusts readability to the character
+size and the line length, and belongs to microtypography. In Japanese typesetting,
+however, the line pitch is also one of the elements that define the kihon-hanmen (the
+basic text area)\footnote{The design elements of the kihon-hanmen are the character
+size and typeface, the writing direction, the number of columns and the column gap,
+the line length, the number of lines and the line gap (JLReq 2.2.4).}, and once chosen
+it is the reference for where lines are placed on every page. evenend does not touch
+the value of the line pitch. What it deals with is keeping the positions of the lines
+that follow from that line pitch as a reference of the page, and this is on the side
+of macrotypography.
+
+%% Section 1.2 and after are in two columns (the items and the headings are long for three columns)
+\nidan
+\subsection{The viewpoints of macrotypography}
+
+This document describes the decisions of evenend under the following viewpoints.
+\begin{itemize}
+  \item Structure: the text area is divided into columns, and the line grid is the
+    vertical reference of the page (Section~\ref{sec:structure}).
+  \item Balance: in a column set whose text ends in the middle of a page, the columns
+    are made the same height (Section~\ref{sec:balance}).
+  \item Alignment: the positions of the lines, and the tops and bottoms of the columns,
+    are aligned across the columns (Section~\ref{sec:align}).
+  \item White space: where the space that balancing produces is gathered
+    (Section~\ref{sec:space}).
+  \item Placement: where in the columns and the text area footnotes and floats are
+    placed (Section~\ref{sec:place}).
+  \item Division: column sets with different numbers of columns are stacked on one page,
+    and the space between them shows the division (Section~\ref{sec:switch}).
+  \item Reading order: after balancing, the path of reading remains a single one
+    (Section~\ref{sec:order}).
+  \item Consistency: the position and size of the same element do not change from page
+    to page (Section~\ref{sec:consistency}).
+\end{itemize}
+
+\subsection{Terms}
+
+Table~\ref{tab:yougo} lists the terms used in this document.
+
+\section{Structure: text area, columns, grid}\label{sec:structure}
+
+%% Figure 2 (described in Section 3) is placed at the top of the next page
+\begin{figure*}[t]
+\gyou{%
+  \centering
+  \optpair{enable-false}{Unbalanced}{enable-true}{Balanced}
+  \caption{A column set whose text ends in the middle of a page}
+  \label{fig:nariyuki}
+}
+\end{figure*}
+
+A page in columns is built on two references.
+\begin{itemize}
+  \item The horizontal reference: the columns, into which the width of the text area is
+    divided by the number of columns and the column gap. The left and right edges of the
+    columns fix the horizontal positions of the text and the floats.
+  \item The vertical reference: the line grid, the positions one line pitch apart from
+    the first line of the text area. As a rule, the lines of every page are placed at the
+    line positions fixed by the design of the text area (JLReq 2.5.2).
+\end{itemize}
+Figure~\ref{fig:kijun} shows the two references of a page in two columns. The horizontal
+lines are the line grid.
+
+The vertical reference is the line pitch, chosen for the main text, extended to the
+whole page. The elements of the page (lines of text, headings, floats, footnotes) are
+placed along these two references. The horizontal reference is kept naturally as long as
+everything is set to the column width. It is the vertical reference that breaks easily:
+whenever something whose height is not a multiple of the line pitch enters a column, the
+lines after it leave the line grid.
+
+When evenend decides the height of the columns anew, it does not move these two
+references. The column width and the column gap are not changed, nor is the line pitch.
+What moves is only the number of lines in each column, the places of the floats and the
+footnotes, and the space around them.
+
+\section{Balance: even column bottoms}\label{sec:balance}
+
+\subsection{Unbalanced and balanced setting}
+
+When the text of a column set ends in the middle of a page, there are two ways to set
+it (Figure~\ref{fig:nariyuki}).
+\begin{itemize}
+  \item Unbalanced: the columns are filled to the bottom of the text area from the left,
+    and the setting stops where the lines end. The left column is full, and the right
+    column is short or empty.
+  \item Balanced: the lines are shared equally among the columns, and the bottoms are
+    made even.
+\end{itemize}
+In unbalanced setting the mass of the text leans to the left of the text area, and a
+large white space remains at the lower right. The weight of the page is on one side. In
+columns in horizontal writing, on the page before a page break and on the last page,
+the numbers of lines in the columns are made equal, and when they cannot be divided
+evenly the end of the rightmost column is left empty (JLReq 2.3.2, 4.1.5). This is
+because in horizontal writing the balance of left and right catches the eye. \LaTeX{}
+sets such pages unbalanced; evenend balances them.
+
+In Figure~\ref{fig:nariyuki} the left is unbalanced (as \LaTeX{} sets it), and the right
+has the column bottoms made even.
+
+When balanced, the mass of the text becomes a rectangle as wide as the text area. The
+white space is gathered in one piece below it. The height of the columns is the smallest
+that holds the text, so the white space below is the largest possible. The border
+between the mass of the text and the white space becomes one horizontal line, and the
+shape of the page is clear.
+
+\subsection{Leftover lines go to the rightmost column}
+
+When the number of lines is not divisible by the number of columns, only the rightmost
+column is made shorter. 31 lines give 16 and 15 in two columns; in three columns they
+give 11, 11 and 9, not 11, 10 and 10. The columns are filled from the left and the
+shortage is put in the rightmost column, so the bottoms of all the other columns are
+even. Only the lower right corner of the rectangle of the text is missing. With a short
+column in the middle, the line of the bottoms would be uneven, and the reading order
+harder to follow (Section~\ref{sec:order}).
+
+\subsection{Where columns are balanced}
+
+The column bottoms are made even where the text of a column set ends in the middle of a
+page.
+\begin{itemize}
+  \item {\yurume The last page of the document\par}
+  \item {\yurume The page before a page break by \cs{evenendclearpage}\par}
+  \item {\yurume The page before a return to one column by \cs{onecolumn}\par}
+  \item {\yurume Where the number of columns changes, and where a new column set
+    begins (Section~\ref{sec:switch})\par}
+\end{itemize}
+On a full page the columns are even at the bottom of the text area, so it is left as
+it is.
+
+\section{Alignment: lines and column edges}\label{sec:align}
+
+In columns, neighbouring columns stand side by side. A shift that would go unnoticed in
+one column is compared with the next column and catches the eye. There are two things to
+align: what is compared sideways (the positions of the lines), and the edges of the
+columns (the top and the bottom).
+
+\subsection{Aligning the lines across the columns}
+
+evenend does not stretch or shrink the space between lines to make the column bottoms
+even. A full column of text only is taken as the reference, and the other columns are
+brought to its height with the space around the floats. The line pitch is not changed,
+so in a balanced column set too the lines are aligned sideways across the columns.
+
+Making the column bottoms even and keeping the lines aligned can conflict. For example,
+when material that cannot be split (a float, or a line with a long footnote) comes at a
+column boundary, the bottoms do not meet however the lines are moved one by one. In
+that case evenend keeps the positions of the lines and gives up the bottom
+(Section~\ref{sec:priority}). If the space between lines were widened to make the
+bottoms meet, that column alone would change in colour, and its lines would be out of
+step with the next column. Leaving the bottom open is chosen over breaking the vertical
+reference (Section~\ref{sec:structure}).
+
+\subsection{The lines before and after a float}
+
+If the height of a float is not a multiple of the line pitch, the lines that follow it
+are off the line grid. JLReq says that in horizontal writing, when no text is set beside
+the floats and several floats are put on one page, the lines may be off the line
+positions of the kihon-hanmen, and it also gives the method of placing them on the line
+positions (JLReq 2.5.2). In columns the lines are compared with those of the next
+column, so by default evenend puts them on the line grid (\opt{floatgrid=true};
+Figure~\ref{fig:grid}).
+\begin{itemize}
+  \item For a float at the top or the bottom of a column, the height of the float with
+    its space is rounded up to a multiple of the line pitch, and the amount added goes
+    into the space between the float and the text.
+  \item For a float in the middle of the text, the amount needed for the next line to
+    fall on the line grid is added half before and half after the float. When the float
+    comes at the head of a column, all of it is added after.
+\end{itemize}
+The space added is less than one line. With \opt{floatgrid=false} the space around the
+floats stretches and shrinks to bring the columns to the same height, so the lines
+after a float are off the line grid.
+
+The thin lines in Figure~\ref{fig:grid} are the line grid.
+
+\begin{figure*}[t]
+\gyou{%
+  \centering
+  \optpair{floatgrid-true}{On the line grid (default)}%
+    {floatgrid-false}{Stretching and shrinking the space}
+  \caption{The positions of the lines after a float}
+  \label{fig:grid}
+}
+\end{figure*}
+
+If the float itself is set by gyou-dori (line-grid spacing), so that its height is a
+multiple of the line pitch (with \pkg{gyoudori}, for example), the lines are not off the
+grid on any page. evenend puts the lines on the grid only in the columns it sets
+anew\footnote{See the section on the lines around floats in the manual.}.
+
+\subsection{What counts as the column bottom}\label{sec:bottom}
+
+When edges are aligned, what is matched is not the edge in dimensions but the edge the
+eye sees. The visible bottom differs with what comes last in the column. evenend takes
+the following position as the ``visible bottom'' of each column, and makes these even.
+\begin{itemize}
+  \item A column ending with a line of text: the position below the baseline of the last
+    line by the standard depth of a line of text. The baselines of the last lines are
+    aligned across the columns.
+  \item A column ending with a float placed at the bottom: the bottom of the float.
+  \item A column ending with footnotes placed at the bottom of the column: the baseline
+    of the last line of the footnotes is aligned with the baseline of the last line of a
+    column ending with text.
+  \item A column ending with a float placed in the middle of the text: the bottom of the
+    ink bounds of the next line that the area of the float reaches (when the lines are
+    put on the grid).
+\end{itemize}
+
+Columns ending with text are aligned at the baseline, not at the bottom of the line.
+Even if only the last line has characters with a large depth (``g'' or ``y'', a
+subscript and so on), the position of that line does not change. Footnotes are set in
+smaller type than the text, but they too are aligned with the text columns at the
+baseline of the last line (Figure~\ref{fig:bottom}).
+
+As in Figure~\ref{fig:bottom}, a column ending with text and a column ending with
+footnotes are aligned at the baseline of the last line, and a column ending with a float
+at the bottom is aligned at the bottom of the float. The bottom of the float comes at
+the standard depth of a line of text.
+
+\begin{figure}[tb]
+\gyou{%
+  \centering
+  \begin{tikzpicture}[x=1mm,y=-.25mm]
+    \tycol[100]{0}{0}
+\tycol[100]{24}{0}\tycol[100]{48}{0}
+    \tylines{0}{10}{8}
+    \tylines{24}{10}{4}\tybox{24}{59}{37}
+    \tylines{48}{10}{5}
+    \draw[line width=.3pt] (48,74) -- ++(7,0);
+    \foreach \i in {0,1} {\fill[black!35] (48,{80+\i*9}) rectangle ++(20,5);}
+    \draw[densely dashed,line width=.3pt] (-2,94) -- (70,94);
+    \node[font=\footnotesize] at (34,128) {Dashed line: the baseline of the last line};
+    \node[font=\footnotesize] at (10,112) {Text};
+    \node[font=\footnotesize] at (34,112) {Bottom float};
+    \node[font=\footnotesize] at (58,112) {Footnotes};
+  \end{tikzpicture}
+  \caption{The visible bottom}
+  \label{fig:bottom}
+}
+\end{figure}
+
+\subsection{Column tops and the edges of floats}
+
+The top of a column is, in every column, the top of the text area (or of the column
+set). A float placed at the top is set against the top of the column, and a float placed
+at the bottom against the bottom of the column. A column-spanning float has its top and
+bottom aligned across the columns it spans, so that it is not shifted from column to
+column (Section~\ref{sec:span}).
+
+\subsection{The ends of the column rule}
+
+The column rule is drawn over the full height of the columns. In a column gap that a
+column-spanning float crosses, the rule is not drawn over the float, but only where
+there is text. Here too the ends of the rule are matched to the visible edges: to the
+ink bounds, not to the body of the lines.
+\begin{itemize}
+  \item Top end: the top of the ink bounds of the first line below the float. Of the
+    columns on both sides, the higher one is taken.
+  \item Bottom end: the bottom of the ink bounds of the last line above the float. Of the
+    columns on both sides, the lower one is taken.
+\end{itemize}
+If matched to the body, the rule would appear to stick out above and below the
+lines\footnote{The ink bounds are obtained from the outlines of the characters actually
+in that line.}.
+
+\section{White space: where it is gathered}\label{sec:space}
+
+When the columns are made the same height, space arises somewhere. In macrotypography
+space is not a remainder but one of the elements of the page. The same amount of space
+reads as a division or a margin if it is gathered in one place, but looks like uneven
+setting if it is scattered between the lines. evenend does not put space between the
+lines; it gathers it at the borders between elements. The places are those in
+Table~\ref{tab:aki}, and those higher in the table are used first.
+\begin{table}[ht]
+\gyou{%
+  \centering\small
+  \begin{tabular}{@{}P{.3\linewidth}P{.64\linewidth}@{}}
+    \hline
+    Place & Space put there \\
+    \hline
+    Between a float and the text & What the height of the float lacks to a multiple of the
+      line pitch; the stretch and shrink that brings a column with floats to the reference
+      column \\
+    Above a bottom float & What the float still lacks to reach the bottom when the space
+      in the text is stretched. The lines stay on the line grid, and this place is left
+      open \\
+    Above the footnotes & What the height of the footnotes lacks to a multiple of the line
+      pitch \\
+    Between column sets & Less than one line, so that the rest of the page ends on the
+      line grid \\
+    Below a column & What is left open in a column that material which cannot be split
+      did not fit \\
+    \hline
+  \end{tabular}
+  \caption{Where space is put}
+  \label{tab:aki}
+}
+\end{table}
+
+Over the whole page, the white space is as follows.
+\begin{itemize}
+  \item The white space below a balanced column set is gathered in one piece, as wide as
+    the text area.
+  \item When the footnotes are placed at the bottom of the text area, this white space
+    comes between the columns of the text and the footnotes. The white space divides the
+    two areas, the text and the footnotes.
+  \item On a page with stacked column sets, the space between the column sets works as a
+    division (Section~\ref{sec:switch}).
+\end{itemize}
+
+\begin{figure*}[t]
+\gyou{%
+  \centering
+  \optpair{footnote-page2}{Full width, at the bottom of the text area}%
+    {footnote-column2}{At the bottom of the column}
+  \caption{Footnotes on the last page}
+  \label{fig:footnote}
+}
+\end{figure*}
+
+\section{Placement: footnotes and floats}\label{sec:place}
+
+\subsection{Footnotes}
+
+In horizontal writing, footnotes are placed at the lower side of the text area (JLReq
+4.2.1). In columns there are two ways to place them (Figure~\ref{fig:footnote}). They
+differ in how the area of the page is divided. This document is set in the
+latter\footnote{This footnote too is at the bottom of the column that has its reference.
+Even when the next column has footnotes, the footnotes of a column are placed at the
+bottom of that column.}.
+\begin{itemize}
+  \item Set in the full width of the text area and placed at its bottom (the default,
+    \opt{footnote=page}). The text area is divided into the text above and the footnotes
+    below. The footnotes are not divided into columns. The height of the columns is the
+    text area less the area of the footnotes, the same for every column.
+  \item Set in the column width and placed at the bottom of the column that has the
+    reference (\opt{footnote=column}). The text area is divided into columns, and each
+    column is divided into text above and footnotes below. A column with footnotes has
+    less text.
+\end{itemize}
+
+On the last page the following is done.
+\begin{itemize}
+  \item Footnotes placed at the bottom of the text area are not moved from there even
+    when the text ends in the middle of the page. A space opens between the columns and
+    the footnotes. That the position does not change from page to page takes priority
+    (Section~\ref{sec:consistency}).
+  \item With footnotes placed at the bottom of the columns, the column bottoms are made
+    even including the footnotes. When the text is divided anew, a reference may move to
+    another column. Its footnote moves to that column with it.
+  \item A footnote that was split across columns in the unbalanced setting is put back
+    into one. In a balanced column set, footnotes are not split across columns.
+  \item The height of the footnotes is not always a multiple of the line pitch. The
+    fraction is taken up by the space above the footnotes, and the lines are not moved.
+\end{itemize}
+
+%% Sections 6.2 and 6.3 are in three columns (a column-spanning figure is placed there)
+\sandan
+\subsection{Floats in a column}
+
+A float of column width is basically placed at the top or the bottom of a column. Set
+against an end of the column, it does not cut the flow of the text, and its edges are
+aligned with those of the column. In a balanced column set the following is done.
+\begin{itemize}
+  \item {\yurume The order of the float numbers is not changed.\par}
+  \item The columns in which the floats are placed are chosen anew so that the height of
+    the balanced columns is the smallest. A float is not moved to a column before the
+    one where the unbalanced setting placed it. For the same height, the placement that
+    moves fewer floats is taken.
+  \item A top float is set against the top of the column, a bottom float against the
+    bottom.
+  \item A float placed in the middle of the text is not moved from there. A float cannot
+    be split, so depending on the amount of text before and after it the column bottoms
+    may not be even.
+\end{itemize}
+Floats are moved to make the columns lower; whether a float comes before or after its
+reference is not looked at. In a document where a float must not precede its reference,
+adjust with the placement specifiers.
+
+\subsection{Full-width and spanning floats}\label{sec:span}
+
+\begin{spanfigure}[b]{2}
+\gyou{%
+  \centering
+  \begin{tabular}{@{}c@{\hspace{1.5\zw}}c@{}}
+    \fbox{\includegraphics[page=1,width=.44\linewidth]{evenend-sample-span.pdf}} &
+    \fbox{\includegraphics[page=2,width=.44\linewidth]{evenend-sample-span.pdf}} \\[.3\baselineskip]
+    \small Placed at the top & \small Placed at the bottom (last page)
+  \end{tabular}
+  \caption{A figure spanning two columns of three}
+  \label{fig:span}
+}
+\end{spanfigure}
+
+The width of a float follows the reference of the columns. If it is one column, several
+columns or the full width of the text area, the left and right edges of the float are
+aligned with the edges of the columns.
+
+A full-width float (as wide as the text area) is placed at the top or the bottom of the
+text area. The balanced column set comes below or above it.
+
+A float spanning some of the columns, such as two columns of three, can also be placed
+(Figure~\ref{fig:span})\footnote{\yurume Figures \ref{fig:kijun} and \ref{fig:span} of
+this document are also figures spanning two of three columns.}.
+\begin{itemize}
+  \item Its width is the widths of the columns it spans together with the column gaps
+    between them.
+  \item Its position is the top or the bottom of the columns. The top and the bottom of
+    the float are aligned across the columns it spans.
+  \item When footnotes are placed at the bottom of the columns and the float is placed
+    at the bottom, the footnotes come above the float (default). There is also a setting
+    that puts the footnotes below the float (Section~\ref{sec:settei}); the float is
+    then aligned above the tallest footnotes of the columns it spans. Either way the
+    float is not shifted up or down from column to column.
+\end{itemize}
+
+\nidan
+\subsection{Columns in a box}
+
+Columns can also be set inside a framed box or a float (Figure~\ref{fig:box}). A box is
+another, smaller text area within the page. The width of the box is divided by the
+number of columns and the column gap, the text is set at the line pitch inside the box,
+and the column bottoms are made even. The lines inside the box are on a grid of their
+own, apart from the line grid outside\footnote{The type size is often changed inside a
+box only.}. Columns in a box do not continue across columns to the next page.
+
+\begin{figure*}[t]
+\gyou{%
+  \centering
+  \samplepair{evenend-sample-nest.pdf}{1}{Columns in a frame and in a figure}{2}{Last page}
+  \caption{Columns in boxes placed in a column}
+  \label{fig:box}
+}
+\end{figure*}
+
+The next box is placed in this column, and its contents are set in two columns.
+\begin{tcolorbox}[title=Two columns in a box in a column]
+\footnotesize\setlength\columnsep{2\zw}\setlength\columnseprule{0pt}%
+\begin{multicols}{2}
+A box is another, smaller text area within the page. The width of the box is divided by
+the number of columns and the column gap, the text is set at the line pitch inside the
+box, and the column bottoms are made even. The lines inside the box are on a grid of
+their own, apart from the line grid outside.
+\end{multicols}
+\end{tcolorbox}
+
+\nidan
+\section{Division: changing the number of columns}\label{sec:switch}
+
+The number of columns can be changed in the middle of a page (from two to three, for
+example). A new column set can also begin with the same number of columns. The column
+set before the change has its bottoms made even as on the last page, and the next column
+set is placed below it (Figure~\ref{fig:switch}). One page is divided into several bands
+stacked horizontally. The number of columns may differ from band to band.
+
+\begin{figure*}[t]
+\gyou{%
+  \centering
+  \samplepair{evenend-sample-switch.pdf}{1}{Space above the heading inside the column (default)}%
+    {2}{The whole column set lowered}
+  \caption{A page changing to two, three, one and two columns}
+  \label{fig:switch}
+}
+\end{figure*}
+
+\subsection{Between column sets}
+
+The division between column sets is shown by space. The distance from the last line of
+the preceding column set to the first line of the next is fixed from baseline to
+baseline (\opt{blockskip}; the default is twice the line pitch, that is, one empty
+line). The bottoms of the preceding column set are even, so this space is a band as wide
+as the text area. If it is a multiple of the line pitch, the lines stay on the line grid
+of the page even when the number of columns changes.
+
+When the preceding column set has material that is off the line grid (a heading not set
+by gyou-dori, for example) and the rest of the page would no longer end on the line
+grid, the space between the column sets is widened by less than one line, and the next
+column set is brought back onto the line grid.
+
+\subsection{A column set that begins with a heading}
+
+A heading set by gyou-dori (line-grid spacing) takes an area of a certain number of
+lines in the direction of the line pitch, and is placed within it. The size of the area
+is given by the line width and the line gap as ``line width $\times$ number of lines
+$+$ line gap $\times$ (number of lines $-$ 1)'' (JLReq 4.1.6). Above and below the
+heading there is space within this area. When the column set after a change begins with
+a heading, the space above the heading can be treated in two ways
+(Figure~\ref{fig:switch}).
+\begin{itemize}
+  \item Inside the column (\opt{headingskip=column}, default): the heading takes its
+    space above within the first column, and the first lines of the other columns start
+    at the top of the column set. The space between column sets is the same everywhere.
+  \item Lowered as a whole (\opt{headingskip=block}): the whole column set is
+    lowered by the space above the heading. The space between column sets is wider by
+    the division of the section, and is the same as when changing to one column.
+\end{itemize}
+The former treats the division of column sets and the division of sections as separate
+things. The latter expresses the division of sections in the space between column sets.
+If column sets change at the divisions of sections, the latter makes the space of the
+division the same regardless of the number of columns, and the strength of the division
+corresponds to the size of the space.
+
+\subsection{When little of the page remains}
+
+If little of the page remains after a change, a column set of only two or three lines
+is formed at the bottom of the page. It is hard to see that a new column set has begun,
+and it looks as if a scrap were left at the bottom of the page. When what remains is
+less than a given height (\opt{blockmin}; the default is five lines), the page is
+broken there, and the new number of columns begins on the next page.
+
+\subsection{The column gap and the column rule}
+
+The column gap and the thickness of the column rule can be set for each column set. For
+example, the column gap can be narrowed in a column set where more columns make the
+lines shorter. The column width is the width of the text area less the column gaps,
+divided by the number of columns, so even if the column gap is a whole multiple of the
+character size, the line length is not always one. If the line length is to be a whole
+multiple, choose the width of the text area and the column gap
+accordingly\footnote{In this document the text area is 52 characters wide, and the
+column gap is 2 characters both in three columns (16 characters wide) and in two (25
+characters wide).}.
+
+\subsection{Floats and footnotes}
+
+Floats are completed within the column set in which they are written. A float of the
+preceding column set does not enter the column set after a change in its former column
+width. A top float is placed at the top of the column set, and a bottom float at the
+bottom of the column set (not at the top or bottom of the page).
+
+When footnotes are placed at the bottom of the text area, the footnotes of all the
+column sets on the page are placed together at the bottom of the text area. When they
+are placed at the bottom of the columns, each is placed at the bottom of its column, in
+the column set that has the reference.
+
+\sandan
+\section{Reading order}\label{sec:order}
+
+A page in columns is read down a column, then from the top of the next column. On a
+page with stacked column sets, the upper column set is read to its end before the lower
+one. evenend keeps this path a single one after balancing too.
+\begin{itemize}
+  \item The order of the text is not changed. It is only divided into columns anew.
+  \item Only the rightmost column is made shorter. If a column in the middle were short,
+    the white space below it would look like the end of the column set.
+  \item Footnotes placed at the bottom of the columns are put in the same column as
+    their references. The reader only has to look from the reference down the column.
+  \item {\yurume The order of the float numbers is not changed.\par}
+  \item On a page with stacked column sets, the next column set begins after the bottoms
+    of the preceding one are made even. The end of the upper column set is one
+    horizontal line, and it is clear that the next column set lies below it.
+  \item When the running head shows chapter or section headings, the first and the last
+    heading of the page are determined in this reading order (column sets from the top,
+    columns from the left, and from the top within a column). Even when balancing moves
+    text to another column, the running head agrees with the page as balanced.
+\end{itemize}
+
+\section{Consistency}\label{sec:consistency}
+
+The same element should appear at the same position and in the same size on every page.
+So that a balanced page does not look as if set in a different way, evenend does not
+change the following.
+\begin{itemize}
+  \item The line pitch and the positions of the lines. On a balanced page too, the lines
+    are on the line grid.
+  \item The column width and the column gap. Within one column set they are the same
+    across pages.
+  \item The position of footnotes placed at the bottom of the text area. Even on a page
+    with little text, they are at the bottom of the text area.
+  \item The top of the columns. On a balanced page too, the columns start at the top of
+    the text area (or of the column set).
+  \item The space between column sets. With the same settings it is the same at every
+    change.
+\end{itemize}
+
+\section{Order of priority}\label{sec:priority}
+
+When not everything can be satisfied at once, evenend keeps the following in this
+order. Those lower in the list are given up first.
+\begin{enumerate}
+  \item No material is lost, and its order is not changed. What cannot be split (floats,
+    boxes, the footnotes of a balanced column set) is not split.
+  \item The columns do not stick out of the text area.
+  \item The rightmost column is not taller than the other columns.
+  \item The lines of the text are placed on the line grid.
+  \item The baseline of the last line of the footnotes is aligned with the text columns.
+  \item The column bottoms are made even.
+\end{enumerate}
+In terms of the viewpoints, the reading order and the frame of the text area come first,
+then the vertical reference (the positions of the lines), and last the balance (the
+bottoms).
+
+When the balanced form does not fit on the page, first the rounding up of the height of
+the footnotes to a multiple of the line pitch is given up; if it still does not fit,
+putting the lines before and after floats on the line grid is given up. If it still
+does not fit, the page is left unbalanced, and a warning is issued.
+
+When material that cannot be split comes at a column boundary and the bottoms do not
+meet with the lines kept in position, the bottom of that column is left open. Space is
+not scattered between the lines to make the bottoms meet.
+
+\ichidan
+\section{Decisions and their settings}\label{sec:settei}
+
+Table~\ref{tab:settei} lists the decisions on appearance and the corresponding settings.
+
+\begin{table}[ht]
+\gyou{%
+  \centering\small
+  \begin{tabular}{@{}P{.3\linewidth}P{.32\linewidth}P{.32\linewidth}@{}}
+    \hline
+    Decision & Default & Alternative \\
+    \hline
+    Where footnotes are placed & Full width, at the bottom of the text
+      area\newline (\opt{footnote=page}) &
+      At the bottom of the column (\opt{footnote=column}) \\
+    Lines before and after a float & Put on the line grid\newline (\opt{floatgrid=true}) &
+      Stretch and shrink the space\newline (\opt{floatgrid=false}) \\
+    Between column sets & Twice the line pitch, that is, one empty
+      line\newline (\opt{blockskip}) &
+      Give a dimension \\
+    Space above the heading of a column set that begins with a heading &
+      Inside the column\newline (\opt{headingskip=column}) &
+      The whole column set lowered\newline (\opt{headingskip=block}) \\
+    Smallest height set after a change & Five lines (\opt{blockmin}) &
+      Give a dimension \\
+    Column-spanning bottom float and footnotes & Footnotes above the
+      float\newline (\opt{spanfootnote=above}) &
+      Footnotes below the float\newline (\opt{spanfootnote=bottom}) \\
+    Last page of the document & Balanced (\opt{enable=true}) &
+      Unbalanced (\opt{enable=false}) \\
+    Page before a return to one column & Balanced (\opt{onecolumn=true}) &
+      Unbalanced (\opt{onecolumn=false}) \\
+    \hline
+  \end{tabular}
+  \caption{Decisions and their settings}
+  \label{tab:settei}
+}
+\end{table}
+
+\nidan
+\section{What is not treated}
+
+\begin{itemize}
+  \item Microtypography. The characters in a line, the space between them, the space
+    around punctuation, where lines are broken and the value of the line pitch are left
+    as the class and \mbox{\LuaTeX-ja} have decided.
+  \item The design of the text area. The paper size, the position and size of the text
+    area, the line length, the number of lines per page, the number of columns and the
+    column gap are decided by whoever makes the document. evenend decides the placement
+    anew within the given text area.
+  \item Vertical writing. In columns in vertical writing, the page before a page break
+    may be left unbalanced, and the numbers of lines in the columns need not be equal
+    (JLReq 4.1.5). evenend does not support vertical writing.
+  \item Sending a heading at the end of a column to the next column, or preventing the
+    last line alone of a paragraph from being sent to the next column. Where the lines
+    may be divided into columns follows the rules of the class and \LaTeX{} (the places
+    marked as not to be broken); evenend adds no judgement.
+  \item Wrapping the text before a full-width heading. With a change of the number of
+    columns (Section~\ref{sec:switch}), a heading in a one-column column set gives the
+    same appearance.
+  \item The balance of the left and right pages of a spread. evenend balances only the
+    columns within one page.
+  \item Full pages. The column bottoms are even at the bottom of the text area, so they
+    are not set anew\footnote{When footnotes are set in the full width of the text area,
+    the columns are set anew in the height less the area of the footnotes.}.
+\end{itemize}
+
+%% The document referred to: in one column, since the URL is written without a break
+\ichidan
+\section{Reference}\label{sec:bunken}
+
+W3C, ``Requirements for Japanese Text Layout,'' W3C Working Group Note, 11 August 2020.
+
+\noindent\hspace{2\zw}\mbox{\url{https://www.w3.org/TR/2020/NOTE-jlreq-20200811/}}
+
+\end{document}

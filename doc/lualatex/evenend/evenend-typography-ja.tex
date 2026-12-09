@@ -1,11 +1,12 @@
 %% evenend-typography-ja.tex：evenendパッケージのタイポグラフィ編（マクロタイポグラフィの観点から，
 %% 紙面の構成として何をどう揃えるか）
-%% この文書自体をevenendで組んである（3段組を基本にし，段幅の要る表や見本のある節は2段，
-%% 幅の広い表は1段に切り換える．段をまたぐ図，段の脚注，箱の中の段組も使う）
+%% この文書自体をevenendで組んである（1ページ目の題名の下から1.2節までを3段で始め，その後は2段を基本にして，
+%% 幅の広い表は1段，命令名のない地の文の節は3段に切り換える．段をまたぐ図，段の脚注，
+%% 箱の中の段組も使う）
 %% LuaLaTeXで3回組む（ページの参照が落ち着くまで）．見本（evenend-sample*.pdf）を先に
 %% 組んでおくこと
 
-\documentclass[twocolumn,paper=a4,fontsize=10pt]{jlreq}
+\documentclass[twocolumn,paper=a4,fontsize=10pt,line_length=25zw]{jlreq}
 \usepackage{graphicx}
 \usepackage{array}
 \usepackage{tikz}
@@ -13,9 +14,9 @@
 %% この文書自体をevenendで組む：3段，脚注は段の下端（この編は，段の脚注を見せる），段間罫あり．
 %% 節の区切りで段数を切り換えるときは，段組の全体を見出しの上アキの分だけ下げる
 \usepackage[columns=3,footnote=column,headingskip=block]{evenend}
-%% 3段は段間1字（段幅14字），2段は段間2字（段幅21字）
-\setlength\columnsep{1\zw}
-\newcommand\sandan{\evenendcolumns[columnsep=1\zw]{3}}
+%% 段間は3段も2段も2字．版面を52字にして（クラスのline_length=25zw），3段は段幅16字，2段は段幅25字にする
+\setlength\columnsep{2\zw}
+\newcommand\sandan{\evenendcolumns[columnsep=2\zw]{3}}
 \newcommand\nidan{\evenendcolumns[columnsep=2\zw]{2}}
 \newcommand\ichidan{\evenendcolumns{1}}
 %% 行末をそろえない（最後の1字と句点だけが次の行へ送られて，前の行の字間が開くのを避ける．
@@ -32,15 +33,16 @@
   top=.4\baselineskip,bottom=.4\baselineskip,
   colbacktitle=black!10,coltitle=black,fonttitle=\gtfamily\sffamily\small}
 \usepackage{hyperref}
-\hypersetup{hidelinks,pdftitle={evenendパッケージの組版},pdfauthor={木枝祐介}}
+\hypersetup{hidelinks,pdftitle={evenendの組版},pdfauthor={木枝祐介}}
 
 %% ロゴ（クラスやパッケージが定義していなければ定義する）
 \providecommand\LuaTeX{Lua\TeX}
 \providecommand\LuaLaTeX{Lua\LaTeX}
-\newcommand\cs[1]{\texttt{\textbackslash #1}}
+%% 命令名，オプション名，ファイル名は，途中で行を分けない（\mbox に入れる）
+\newcommand\cs[1]{\mbox{\texttt{\textbackslash #1}}}
 %% 制御綴の「\」と和文の間にも和欧文間のアキを入れる（LuaTeX-jaの既定では入らない）
 \ltjsetparameter{alxspmode={`\\,allow}}
-\newcommand\opt[1]{\texttt{#1}}
+\newcommand\opt[1]{\mbox{\texttt{#1}}}
 \newcommand\pkg[1]{\textsf{#1}}
 %% 強調：和文はゴシック体，欧文はイタリック体
 \newcommand\kyocho[1]{{\gtfamily\itshape #1}}
@@ -79,57 +81,26 @@
   \setlength\textfloatsep{1\baselineskip minus 3pt}\setlength\dbltextfloatsep{\baselineskip}%
   \setlength\intextsep{\baselineskip}\setlength\floatsep{\baselineskip}%
   \setlength\dblfloatsep{\baselineskip}}
-%% 本文の途中の箱（表など）：行取りして置く．中身を箱に組み，行送りの倍数の高さの領域の中央に
-%% 置く．領域の1行目を通常の行と同じ高さの箱にし，残りをアキで送るので，段の先頭に来ても，
-%% 箱の後の行は行送りの位置から外れない
-\newsavebox\gyouhakobox
-\newcount\gyoulines
-\newenvironment{gyouhako}{\par
-  \begin{lrbox}{\gyouhakobox}\begin{minipage}{\linewidth}}
-  {\end{minipage}\end{lrbox}%
-  \dimen0=\dimexpr\ht\gyouhakobox+\dp\gyouhakobox+.6\baselineskip-\topskip-2pt\relax
-  \gyoulines=\numexpr\dimen0/\baselineskip\relax
-  \ifdim\dimexpr\baselineskip*\gyoulines\relax<\dimen0 \advance\gyoulines 1 \fi
-  \ifnum\gyoulines<0 \gyoulines=0 \fi
-  \dimen2=\dimexpr\topskip+\baselineskip*\gyoulines+2pt\relax
-  \noindent\vbox to\topskip{\vbox to\dimen2{\vss\box\gyouhakobox\vss}\vss}\par
-  %% 残りの行は，高さだけの箱で送る（アキ（\vskip）で送ると，段組の末尾ではアキが捨てられ，
-  %% 箱の中身が次の段組に重なる）
-  \nobreak\nointerlineskip\vbox to\gyoulines\baselineskip{}}
-
-%% 表：字を小さくして中央に置く
-\newenvironment{hyou}{\begin{gyouhako}\centering\small}{\end{gyouhako}}
 %% 段幅の表のセル：左揃えにせず両側を揃え，行頭の字下げはしない
 \newcolumntype{P}[1]{>{\parindent0pt}p{#1}}
 \newcommand\tybox[3]{\fill[black!50] (#1,#2) rectangle ++(20,#3);}
 
-\title{\pkg{evenend}パッケージの組版\\[.5\baselineskip]
+\title{\pkg{evenend}の組版\\[.5\baselineskip]
   \large マクロタイポグラフィの観点から}
 \author{木枝祐介}
-\date{v20261127.0}
+\date{v20261209.0}
 
 \begin{document}
-%% 題名：段抜きで大きく置く（3編で同じ体裁）
-\twocolumn[{%
-  \noindent\rule{\textwidth}{1.6pt}\par
-  \vspace{1.2\baselineskip}
-  \noindent{\fontsize{38}{46}\selectfont\sffamily\gtfamily\bfseries evenend}%
-  \hspace{1\zw}{\fontsize{22}{46}\selectfont\sffamily\gtfamily パッケージの組版}\par
-  \vspace{.9\baselineskip}
-  \noindent{\Large\sffamily\gtfamily マクロタイポグラフィの観点から}\hfill
-  {\large 木枝祐介\hspace{1\zw}v20261127.0}\par
-  \vspace{.5\baselineskip}
-  \noindent\rule{\textwidth}{.4pt}\par
-  \vspace{1.5\baselineskip}}]
+\maketitle
 
 この文書では，evenendパッケージが組む紙面を，マクロタイポグラフィの観点から述べる．
 紙面の構成として何を揃え，何を揃えないか，揃えきれないときに何を優先するか，その判断を
-示す．\TeX{}の仕組みには立ち入らない．使い方はマニュアル（\texttt{evenend-\allowbreak ja.pdf}），
-手順とその性質の証明は定式化の文書（\texttt{evenend-\allowbreak theory-\allowbreak ja.pdf}）にある．
+示す．\TeX{}の仕組みには立ち入らない．使い方はマニュアルに，手順とその性質の証明は
+定式化の文書にある．
 
-見本は，どれもA6判，8ptの\pkg{jlreq}で組み，2段にまたがる図（図\ref{fig:nariyuki}，図\ref{fig:span}）のほかは同じ大きさで示す．横組だけを
+見本は，どれもA6判，8ptの\pkg{jlreq}で組み，2段にまたがる図（図\ref{fig:span}）のほかは同じ大きさで示す．横組だけを
 扱う\footnote{\yurume evenendは縦組に対応していない．}．「日本語組版処理の要件」（W3C，2020年8月11日版．
-以下，要件）の記述を引くときは，節の番号を添える．
+以下，要件．\ref{sec:bunken}節）の記述を引くときは，節の番号を添える．
 
 %% 図1（横の基準と縦の基準．2節で述べる）は，1ページ目の下に2段にまたがせて置く
 \begin{spanfigure}[b]{2}
@@ -148,7 +119,6 @@
   \label{fig:kijun}
 }
 \end{spanfigure}
-
 \section{マクロタイポグラフィとevenend}
 
 \subsection{この文書の範囲}
@@ -166,7 +136,8 @@ evenendが手を加えるのは，前者だけである．本文の行は，ク�
 
 行送りには，2つの面がある．行送りの値を決めることは，字の大きさと行長に合わせて
 読みやすさを整えることで，マイクロタイポグラフィに属する．一方，日本語の組版では，行送りは
-基本版面を決める要素の1つでもあり，決まった行送りは，どのページでも行を置く位置の基準に
+基本版面を決める要素の1つでもあり\footnote{基本版面の設計要素は，文字サイズと
+書体，組方向，段数と段間，行長，行数，行間（要件2.2.4）．}，決まった行送りは，どのページでも行を置く位置の基準に
 なる．evenendは，行送りの値には触れない．扱うのは，その行送りから決まる行の位置を，
 紙面の基準として守ることで，こちらはマクロタイポグラフィの側にある．
 
@@ -190,7 +161,9 @@ evenendが手を加えるのは，前者だけである．本文の行は，ク�
 \ichidan
 \subsection{用語}
 
-\begin{hyou}
+\begin{table}[h]
+\gyou{%
+  \centering\small
   \begin{tabular}{P{.2\linewidth}P{.7\linewidth}}
     \hline
     用語 & この文書での意味 \\
@@ -207,15 +180,31 @@ evenendが手を加えるのは，前者だけである．本文の行は，ク�
     見かけの下端 & 段の最後にあるものの，目に見える下端（\ref{sec:bottom}節） \\
     なりゆき & 行が終わった所で止め，段の行数を調整しない組み方 \\
     段抜き & 図表や見出しが，版面の全幅（すべての段）にわたること \\
-    段をまたぐ & 図表が，3段組の2段ぶんのように，いくつかの段にわたること（すべての段では
-      ない） \\
+    段をまたぐ & 図表が，3段組の2段ぶんのように，一部の段にわたること \\
     図表 & 図と表．本文の流れから離して置くもの（\LaTeX{}のフロート）を指す \\
     \hline
   \end{tabular}
-\end{hyou}
+  \caption{この文書の用語}
+  \label{tab:yougo}
+}
+\end{table}
 
-\sandan
-\section{構造：版面，段，行送りの位置}\label{sec:structure}
+%% 2節は前のページの残り（7行）から始める（blockminの既定の5行では，見出しの上のアキを
+%% 入れると足りずに改ページする）
+\evenendsetup{blockmin=4\baselineskip}
+\nidan
+\section{構造：版面，段，行送りの位置}\evenendsetup{blockmin=5\baselineskip}
+
+%% 図2（3節で述べる）は，次のページの上に置く
+\begin{figure*}[t]
+\gyou{%
+  \centering
+  \optpair{enable-false}{なりゆき}{enable-true}{揃えたもの}
+  \caption{本文がページの途中で終わる段組}
+  \label{fig:nariyuki}
+}
+\end{figure*}
+\label{sec:structure}
 
 段組の紙面は，2つの基準でできている．
 \begin{itemize}
@@ -235,7 +224,9 @@ evenendは，段の高さを決め直すときも，この2つの基準を動か
 変えず，行送りも変えない．動かすのは，段ごとの行の数と，図表と脚注の置き場所，その
 まわりのアキだけである．
 
+\sandan
 \section{釣り合い：段の下端を揃える}\label{sec:balance}
+
 
 \subsection{なりゆきと，揃えた組み方}
 
@@ -243,26 +234,17 @@ evenendは，段の高さを決め直すときも，この2つの基準を動か
 \begin{itemize}
   \item なりゆき：左の段から順に版面の下端まで詰め，行が終わった所で止める．左の段は
     満杯で，右の段は短いか，空になる．
-  \item 揃える：各段の行数を平均にして，段の下端を揃える．
+  \item 揃える：各段の行数を平均にして，下端を揃える．
 \end{itemize}
-\begin{spanfigure}[b]{2}
-\gyou{%
-  \centering
-  \optpair[.44\linewidth]{enable-false}{なりゆき}{enable-true}{揃えたもの}
-  \caption{本文がページの途中で終わる段組}
-  \label{fig:nariyuki}
-}
-\end{spanfigure}
 なりゆきでは，本文の塊が版面の左に寄り，右下に大きな余白が残る．紙面の重さが片側に
 かたよる．横組の段組では，改ページなどの直前のページと最終ページで，各段の行数を揃え，
 割り切れないときは最も右の段の末尾を空ける（要件2.3.2，4.1.5）．横組では左右の釣り合いが
-目に付くからである．\LaTeX{}の段組はなりゆきで組む．evenendは，これを揃えた組み方に
-する．
+目に付くからである．\LaTeX{}はなりゆきで組み，evenendは揃えて組む．
 
 図\ref{fig:nariyuki}の左はなりゆき（\LaTeX{}の組み方），右は段の下端を揃えたものである．
 
 揃えると，本文の塊は，版面の幅いっぱいの長方形になる．余白は，その下に1つにまとまる．
-段の高さは，本文が入り切る最小の高さにするので，下にまとまる余白は最も大きくなる．
+段の高さは本文が入り切る最小にするので，下の余白は最も大きくなる．
 本文の塊と余白の境が1本の水平の線になり，紙面の形がはっきりする．
 
 \subsection{余りの行は最右段で空ける}
@@ -278,15 +260,14 @@ evenendは，段の高さを決め直すときも，この2つの基準を動か
 段の下端を揃えるのは，段組の本文がページの途中で終わる所である．
 \begin{itemize}
   \item 文書の最終ページ
-  \item 改ページの直前のページ（\cs{evenendclearpage}で改ページしたとき）
-  \item 1段組に戻る直前のページ（\cs{onecolumn}）
+  \item {\yurume \cs{evenendclearpage}で改ページした，その直前のページ\par}
+  \item {\yurume \cs{onecolumn}で1段組に戻る，その直前のページ\par}
   \item 段数を切り換える所と，段組を改める所（\ref{sec:switch}節）
 \end{itemize}
-満杯のページは，版面の下端で段が揃っているので，そのままにする．
+満杯のページは段が版面の下端で揃うので，変えない．
 
 \nidan
-\section{整列
-：行の位置と，段の端}\label{sec:align}
+\section{整列：行の位置と，段の端}\label{sec:align}
 
 段組では，隣り合う段が横に並ぶ．1段組では気にならないずれも，隣の段と見比べられて
 目に付く．整列には，横に見比べるもの（行の位置）と，段の端（上端と下端）とがある．
@@ -305,9 +286,9 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 
 \subsection{図表の前後の行}
 
-図表の高さが行送りの倍数でなければ，その後に続く行は行送りの位置からずれる．横組で
-図表を置くときは，前後のアキを均等にするために行の位置からずらす方法と，行の位置に
-合わせる方法とがある（要件2.5.2）．段組では隣の段の行と見比べられるので，evenendは
+図表の高さが行送りの倍数でなければ，その後に続く行は行送りの位置からずれる．要件は，
+横組で図表の左右に文字を置かず，1ページにいくつかの図表を入れたときなどに，行が基本版面の
+行の位置からずれることがあるとし，行の位置に合わせて置く方法も挙げている（要件2.5.2）．段組では隣の段の行と見比べられるので，evenendは
 既定で，行の位置に合わせる（\opt{floatgrid=true}．図\ref{fig:grid}）．
 \begin{itemize}
   \item 段の上下に置いた図表は，図表とアキを合わせた高さを行送りの倍数に切り上げ，足した
@@ -339,21 +320,15 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 端を揃えるときに合わせるのは，寸法の上の端ではなく，目に見える端である．段の最後に
 あるものによって，目に見える下端は違う．evenendは，次の位置を各段の「見かけの下端」
 として，これを揃える．
-\begin{hyou}
-  \begin{tabular}{@{}P{.3\linewidth}P{.64\linewidth}@{}}
-    \hline
-    段の最後にあるもの & 見かけの下端 \\
-    \hline
-    本文の行 & 最終行のベースラインから，本文の行の標準の深さだけ下がった位置．段の間で
-      最終行のベースラインが揃う \\
-    下に置いた図表 & 図表の下端 \\
-    段の下端に置いた脚注 & 脚注の最終行のベースラインを，本文で終わる段の最終行の
-      ベースラインに揃える \\
-    本文の途中に置いた図表 & 図表の領域が行き着く，次の行のインク境界の下端
-      （行の位置を合わせるとき） \\
-    \hline
-  \end{tabular}
-\end{hyou}
+\begin{itemize}
+  \item 本文の行で終わる段：最終行のベースラインから，本文の行の標準の深さだけ下がった
+    位置．段の間で最終行のベースラインが揃う．
+  \item 下に置いた図表で終わる段：図表の下端．
+  \item 段の下端に置いた脚注で終わる段：脚注の最終行のベースラインを，本文で終わる段の
+    最終行のベースラインに揃える．
+  \item 本文の途中に置いた図表で終わる段：図表の領域が行き着く，次の行のインク境界の下端
+    （行の位置を合わせるとき）．
+\end{itemize}
 
 本文で終わる段どうしは，行の下端ではなくベースラインで揃える．最終行にだけ深さの大きい字
 （欧文の「g」や「y」，下付きの添字など）があっても，その行の位置は変わらない．脚注は
@@ -387,8 +362,8 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 \subsection{段の上端と，図表の端}
 
 段の上端は，どの段でも版面（または段組）の上端である．上に置いた図表は段の上端に，下に
-置いた図表は段の下端に付ける．段をまたぐ図表は，またがる段のあいだで上端と下端の位置を
-揃え，段ごとに上下にずれないようにする（\ref{sec:span}節）．
+置いた図表は段の下端に付ける．段をまたぐ図表は，またがる段のあいだで上端と下端を
+揃え，段ごとにずれないようにする（\ref{sec:span}節）．
 
 \subsection{段間罫の端}
 
@@ -396,19 +371,21 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 本文のある範囲だけに引く．ここでも，罫の端は目に見える端に合わせる．行のボディーでは
 なく，インク境界に合わせる．
 \begin{itemize}
-  \item 上端：図表の下の最初の行の，インク境界の上端．段間の両側の段のうち，高いほうに合わせる．
-  \item 下端：図表の上の最後の行の，インク境界の下端．両側の段のうち，低いほうに合わせる．
+  \item 上端：図表の下の最初の行のインク境界の上端．両側の段のうち，高いほうに合わせる．
+  \item 下端：図表の上の最後の行のインク境界の下端．両側の段のうち，低いほうに合わせる．
 \end{itemize}
-ボディーに合わせると，罫が行より上下に飛び出して見える．インク境界は，その行に実際にある字の
-輪郭から求める．
+ボディーに合わせると，罫が行より上下に飛び出して見える\footnote{インク境界は，その行に
+実際にある字の輪郭から求める．}．
 
 \section{余白：アキをどこにまとめるか}\label{sec:space}
 
 段の高さを揃えると，どこかにアキが生じる．マクロタイポグラフィでは，アキは余りではなく，
 紙面の要素の1つである．同じ量のアキでも，1か所にまとまっていれば区切りや余白として
 読めるが，行間に散っていれば組みのむらに見える．evenendは，アキを行間には入れず，
-要素と要素の境にまとめる．入れる場所は次のとおりで，上にあるものほど先に使う．
-\begin{hyou}
+要素と要素の境にまとめる．入れる場所は表\ref{tab:aki}のとおりで，上にあるものほど先に使う．
+\begin{table}[ht]
+\gyou{%
+  \centering\small
   \begin{tabular}{@{}P{.3\linewidth}P{.64\linewidth}@{}}
     \hline
     場所 & 入れるアキ \\
@@ -422,30 +399,18 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
     段の下 & 分けられない材料が入らなかった段の，空いた分 \\
     \hline
   \end{tabular}
-\end{hyou}
+  \caption{アキを入れる場所}
+  \label{tab:aki}
+}
+\end{table}
 
-ページ全体では，余白の出方は次のようになる．
+ページ全体では，余白は次のようになる．
 \begin{itemize}
   \item 揃えた段組の下の余白は，版面の幅いっぱいに，1つにまとまる．
   \item 脚注を版面の下端に置く組みでは，この余白は本文の段組と脚注の間に入る．本文と
     脚注という2つの領域を，余白が分ける．
   \item 段組を積んだページでは，段組と段組の間のアキが，区切りとして働く
     （\ref{sec:switch}節）．
-\end{itemize}
-
-\section{配置：脚注と図表}\label{sec:place}
-
-\subsection{脚注}
-
-横組の脚注は，版面の下側に置く（要件4.2.1）．段組では，置き方が2通りある
-（図\ref{fig:footnote}）．紙面の領域の分け方が違う．
-\begin{itemize}
-  \item 版面の全幅で組み，版面の下端に置く（\opt{footnote=page}，既定）．版面を，上の
-    本文の領域と下の脚注の領域とに，水平に分ける．脚注は段に分かれない．段の高さは，
-    版面から脚注の領域を除いた高さで，どの段も同じである．
-  \item 段幅で組み，参照する箇所のある段の下端に置く（\opt{footnote=column}）．版面を
-    段に分けた，その段ごとに本文と脚注を上下に分ける．脚注のある段は，その分だけ本文が
-    少ない．
 \end{itemize}
 
 \begin{figure*}[t]
@@ -457,16 +422,32 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 }
 \end{figure*}
 
+\section{配置：脚注と図表}\label{sec:place}
+
+\subsection{脚注}
+
+横組の脚注は，版面の下側に置く（要件4.2.1）．段組では，置き方が2通りある
+（図\ref{fig:footnote}）．紙面の領域の分け方が違う．この文書は，後者で
+組んでいる\footnote{この脚注も，参照する箇所のある段の下端にある．隣の段に脚注があっても，
+その段の脚注はその段の下端に置く．}．
+\begin{itemize}
+  \item 版面の全幅で組み，版面の下端に置く（既定の\opt{footnote=page}）．版面を，上の
+    本文と下の脚注に分ける．脚注は段に分けない．段の高さは，
+    版面から脚注の領域を除いた高さで，各段同じである．
+  \item 段幅で組み，参照する箇所のある段の下端に置く（\opt{footnote=column}）．版面を
+    段に分けた，その段ごとに本文と脚注を上下に分ける．脚注のある段は本文が少ない．
+\end{itemize}
+
 最終ページでは，次のようにする．
 \begin{itemize}
   \item 版面の下端に置く脚注は，本文がページの途中で終わっても，版面の下端から動かさ
-    ない．揃えた段組と脚注の間が空く．脚注の位置がページによって変わらないことを優先
+    ない．段組と脚注の間が空く．位置がページによって変わらないことを優先
     する（\ref{sec:consistency}節）．
   \item 段の下端に置く脚注は，脚注を含めて段の下端を揃える．本文を分け直すと，参照する
-    箇所が別の段へ移ることがある．脚注は，参照する箇所のある段へ一緒に移す．
+    箇所が別の段へ移ることがある．脚注も，その段へ一緒に移す．
   \item なりゆきの組みで段をまたいで分かれていた脚注は，1つにまとめ直す．揃える段組では，
     脚注を段をまたいで分けない．
-  \item 脚注の高さは行送りの倍数とは限らない．端数は脚注の上のアキで受け，本文の行の
+  \item 脚注の高さは行送りの倍数とは限らない．端数は脚注の上のアキで受け，行の
     位置は動かさない．
 \end{itemize}
 
@@ -508,12 +489,13 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 
 段抜きの図表（版面の全幅）は，版面の上か下に置く．揃えた段組は，その下か上に入る．
 
-3段組の2段ぶんのように，いくつかの段にまたがる図表も置ける（図\ref{fig:span}）．
+3段組の2段ぶんのように，いくつかの段にまたがる図表も置ける（図\ref{fig:span}）\footnote{\yurume この文書の
+図\ref{fig:kijun}と図\ref{fig:span}も，3段のうち2段にまたがる図である．}．
 \begin{itemize}
   \item 幅は，またがる段の幅と，その間の段間を合わせた幅にする．
   \item 位置は，段の上か下．またがる段のあいだで，図表の上端と下端の位置を揃える．
   \item 段の下端に脚注を置く組みで，図表を下に置くときは，脚注を図表の上に置く（既定）．
-    脚注を図表の下に置くこともでき（\opt{spanfootnote=bottom}），そのときは，またがる
+    脚注を図表の下に置く設定もあり（\ref{sec:settei}節），そのときは，またがる
     段のうち最も高い脚注の上に図表を揃える．どちらでも，図表が段ごとに上下にずれることは
     ない．
 \end{itemize}
@@ -536,16 +518,15 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 \end{figure*}
 
 次の箱は，この段の中に置いた箱で，中を2段に組んでいる．
-\begin{gyouhako}
 \begin{tcolorbox}[title=段の中の箱の中の2段]
-\footnotesize\setlength\columnsep{1\zw}\setlength\columnseprule{0pt}%
+\footnotesize\setlength\columnsep{2\zw}\setlength\columnseprule{0pt}%
 \begin{multicols}{2}
 箱は，紙面の中のもう1つの小さな版面にあたる．箱の幅を段数と段間で分け，箱の中の行送りで
 組み，各段の下端を揃える．箱の中の行は，箱の外の行送りの位置とは別に並ぶ．
 \end{multicols}
 \end{tcolorbox}
-\end{gyouhako}
 
+\nidan
 \section{区切り：段数の切り換え}\label{sec:switch}
 
 ページの途中で段数を変えられる（2段から3段へなど）．同じ段数のまま，段組を改めることも
@@ -576,8 +557,10 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 
 \subsection{見出しで始まる段組}
 
-行取りした見出しは，上下のアキを含めた領域を占める（要件4.1.6）．切り換えた後の段組が
-見出しで始まるとき，見出しの上アキの扱いは2通りある（図\ref{fig:switch}）．
+行取りした見出しは，行送りの方向に何行かぶんの領域をとり，その中に置く．領域の大きさは，
+行の幅と行間から「行の幅×行数＋行間×（行数−1）」で決まる（要件4.1.6）．見出しの上下には，
+この領域の中のアキができる．切り換えた後の段組が見出しで始まるとき，見出しの上アキの扱いは
+2通りある（図\ref{fig:switch}）．
 \begin{itemize}
   \item 段の中にとる（\opt{headingskip=column}，既定）：見出しは1段目の中で上アキをとり，
     ほかの段の1行目は段組の上端から始まる．段組の間は，どこでも同じ大きさになる．
@@ -601,7 +584,8 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 段間と段間罫の太さは，段組ごとに決められる．段数を増やして行長が短くなる段組では，段間を
 狭くする，といった使い方ができる．段幅は，版面の幅から段間を除いて段数で割った幅になる
 ので，段間を字の大きさの整数倍にしても，行長が字の大きさの整数倍になるとは限らない．
-行長を整数倍にしたいときは，版面の幅と段間をそうなるように決めておく．
+行長を整数倍にしたいときは，版面の幅と段間をそうなるように決めておく\footnote{この文書では，
+版面の幅を52字にして，3段（段幅16字）も2段（段幅25字）も段間を2字にしている．}．
 
 \subsection{図表と脚注}
 
@@ -624,7 +608,7 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
     終わりに見える．
   \item 段の下端に置く脚注は，参照する箇所と同じ段に置く．読み手は，参照から段の下へ
     目を移せばよい．
-  \item 図表の番号の順は変えない．
+  \item {\yurume 図表の番号の順は変えない．\par}
   \item 段組を積んだページでは，前の段組の下端を揃えてから，次の段組を始める．上の段組の
     終わりが1本の水平の線になり，そこから下が次の段組であることがわかる．
   \item 柱に章や節の見出しを出すときは，ページの最初と最後の見出しを，この読む順序
@@ -667,9 +651,13 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
 下を空ける．アキを行間に散らして下端を合わせることはしない．
 
 \ichidan
-\section{体裁の判断と設定}
+\section{体裁の判断と設定}\label{sec:settei}
 
-\begin{hyou}
+体裁の判断と，それに対応する設定を表\ref{tab:settei}に挙げる．
+
+\begin{table}[h]
+\gyou{%
+  \centering\small
   \begin{tabular}{@{}P{.3\linewidth}P{.32\linewidth}P{.32\linewidth}@{}}
     \hline
     判断 & 既定 & 別の選び方 \\
@@ -691,7 +679,10 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
       なりゆき（\opt{onecolumn=false}） \\
     \hline
   \end{tabular}
-\end{hyou}
+  \caption{体裁の判断と設定}
+  \label{tab:settei}
+}
+\end{table}
 
 \sandan
 \section{扱わないこと}
@@ -709,8 +700,16 @@ evenendは，段の下端を揃えるために行間を伸び縮みさせない�
   \item 段抜きの見出しの前で本文を折り返すこと．段数の切り換え（\ref{sec:switch}節）で，
     1段の段組に見出しを置けば，同じ体裁になる．
   \item 見開きの左右のページの釣り合い．evenendは，1ページの中の段だけを揃える．
-  \item 満杯のページ．段の下端は版面の下端で揃っているので，組み直さない（脚注を版面の
-    全幅で置く組みでは，脚注の領域を除いた高さの段に組み直す）．
+  \item 満杯のページ．段の下端は版面の下端で揃っているので，組み直さない\footnote{脚注を
+    版面の全幅で置く組みでは，脚注の領域を除いた高さの段に組み直す．}．
 \end{itemize}
+
+%% 参照した文書：URLを途中で分けずに書くので，1段にする
+\ichidan
+\section{参照した文書}\label{sec:bunken}
+
+W3C「日本語組版処理の要件（日本語版）」，W3C Working Group Note，2020年8月11日．
+
+\noindent\hspace{2\zw}\mbox{\url{https://www.w3.org/TR/2020/NOTE-jlreq-20200811/}}
 
 \end{document}

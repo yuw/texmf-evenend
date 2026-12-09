@@ -1,0 +1,1925 @@
+%% evenend-theory-en.tex: formalization of the evenend package (requirements of macrotypography,
+%% definition of the problem, procedure, proofs). English version of evenend-theory-ja.tex
+%% Run LuaLaTeX three times. The usage is in the manual (evenend-en.tex)
+%% This document itself is set as a sample of evenend. It is basically in one column (columns=1),
+%% and parts of it are set in columns with the multicols environment, the evenendmulticols
+%% environment and \evenendcolumns
+%% The text area is 52 zw wide (line_length=52zw). Three columns are 16 zw wide and two columns
+%% are 25 zw wide; the column gap is 2 zw in both
+\documentclass[paper=a4,fontsize=10pt,line_length=52zw]{jlreq}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tcolorbox}
+\usepackage[columns=1]{evenend}
+%% After a column set, continue on the same page if two lines remain (the default is five lines)
+\evenendsetup{blockmin=2\baselineskip}
+\setlength\columnseprule{0pt}
+\tcbset{colback=white,colframe=black!55,boxrule=.4pt,arc=1.5pt,
+  left=1\zw,right=1\zw,top=.5\baselineskip,bottom=.5\baselineskip,
+  before skip=.75\baselineskip,after skip=.75\baselineskip}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\tikzset{
+  alg/.style={font=\small,>={Stealth[length=5pt]},node distance=5mm and 9mm},
+  proc/.style={draw,rounded corners=2pt,align=left,inner sep=4pt,text width=#1},
+  proc/.default=11\zw,
+  cond/.style={draw,chamfered rectangle,chamfered rectangle xsep=6pt,align=center,inner sep=3pt,text width=#1},
+  cond/.default=9\zw,
+  term/.style={draw,rounded corners=8pt,align=center,inner sep=4pt,text width=#1},
+  term/.default=9\zw,
+  lab/.style={font=\footnotesize,inner sep=1.5pt},
+}
+\usetikzlibrary{shapes.misc}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Formalization of evenend},pdfauthor={Yuwsuke Kieda}}
+
+%% Logos (defined here unless the class or a package defines them)
+\providecommand\LuaTeX{Lua\TeX}
+\providecommand\LuaLaTeX{Lua\LaTeX}
+%% Command names, option names and file names (\texttt) are not broken across lines
+\NewCommandCopy\evdocorigtexttt\texttt
+\DeclareRobustCommand\texttt[1]{\mbox{\evdocorigtexttt{#1}}}
+\newcommand\cs[1]{\texttt{\textbackslash #1}}
+\newcommand\opt[1]{\texttt{#1}}
+\newcommand\pkg[1]{\mbox{\textsf{#1}}}
+\hyphenation{evenend}
+%% English text in narrow columns: allow some extra stretch rather than overfull lines
+\emergencystretch=3em
+%% Names of floats
+\renewcommand\figurename{Figure~}
+\renewcommand\tablename{Table~}
+%% Emphasis
+\newcommand\kyocho[1]{\emph{#1}}
+%% Figures of the examples: drawn with x=1mm, y=-.25mm (1pt is 0.25mm vertically, downward)
+%% \excol[height]{x}{y}: background of a column, \exlines{x}{baseline of the first line}{lines}:
+%% lines of the main text, \exfloat{x}{y}: a float (40pt and 8pt of space below),
+%% \exfoot{x}{baseline of the last line}: a footnote
+\newcommand\excol[3][178]{\fill[black!8] (#2,#3) rectangle ++(20,#1);}
+\newcommand\exlines[3]{\foreach \exi in {1,...,#3}
+  {\fill[black!18] (#1,{#2+(\exi-1)*12-7}) rectangle ++(20,7);}}
+\newcommand\exfloat[2]{\fill[black!45] (#1,#2) rectangle ++(20,40);}
+\newcommand\exfoot[2]{\draw[line width=.3pt] (#1,{#2-12}) -- ++(7,0);
+  \fill[black!30] (#1,{#2-5}) rectangle ++(20,5);}
+%% Statements such as definitions, problems and propositions: \begin{stmt}[name]{kind}
+\newcounter{stmt}
+\newenvironment{stmt}[2][]{%
+  \par\addvspace{.5\baselineskip}\refstepcounter{stmt}%
+  \noindent{\sffamily\bfseries #2~\thestmt}%
+  \if\relax\detokenize{#1}\relax\else\ (#1)\fi\hspace{1\zw}\ignorespaces}
+  {\par\addvspace{.5\baselineskip}}
+%% Procedure (the procedure that a statement claims) and proof
+\newenvironment{tejun}{%
+  \par\noindent{\sffamily\bfseries Procedure}\hspace{1\zw}\ignorespaces}
+  {\par\addvspace{.5\baselineskip}}
+\newenvironment{shoumei}{%
+  \par\noindent{\sffamily\bfseries Proof}\hspace{1\zw}\ignorespaces}
+  {\unskip\nobreak\hfill □\par\addvspace{.5\baselineskip}}
+%% An item of the requirements (used inside columns): \yousei{number}{aspect}
+\newcommand\yousei[2]{\par\noindent(M#1)\hspace{.5\zw}\kyocho{#2}.\ \ignorespaces}
+%% An item of a list of correspondences (instead of a table): \taiou{left column}{middle column}
+\newcommand\taiou[2]{\par\addvspace{.3\baselineskip}\noindent
+  {\raggedright\sffamily\bfseries\noindent #1\par}\nobreak
+  {\raggedright\hangindent=3\zw\hangafter=1\noindent\hspace{1\zw}$\to$\hspace{1\zw}#2\par}\nobreak\noindent\ignorespaces}
+%% A run-in heading in the text
+\newcommand\komidashi[1]{\par\addvspace{.5\baselineskip}%
+  \noindent{\sffamily\bfseries #1}\hspace{1\zw}\ignorespaces}
+
+\title{Formalization of \pkg{evenend}\\[.5\baselineskip]
+  \large Requirements of macrotypography, problem, procedure, proofs}
+\author{Yuwsuke Kieda}
+\date{v20261209.0}
+
+\begin{document}
+%% The first page starts in three columns below the title
+\maketitle
+
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}
+The evenend package re-decides the composition of a page set in columns. It does not touch
+the setting inside a line (microtypography); it deals only with where the finished lines,
+figures and tables, and footnotes are placed in the columns and the text area
+(macrotypography). This document formalizes those decisions. First, the requirements on the
+composition of the page are stated in words (Section~\ref{sec:f-req}). Next, the requirements
+are replaced by conditions in formulas and the problem is defined
+(Sections~\ref{sec:f-structure} to~\ref{sec:f-even}); then the procedure that constructs a
+solution and the proofs of its properties are given, following the implementation
+(\texttt{balance} in \texttt{evenend.lua}) (Section~\ref{sec:f-proc}). Finally, for each
+requirement, what has been proved and what has not is summarized
+(Section~\ref{sec:f-summary}).
+
+The meaning of the requirements and the reasons for them are given in the typography
+document (``Typesetting with \pkg{evenend}''). The usage is in the manual. The presentation
+differs from that of the sections of the manual on how the columns are balanced and on how
+it works.
+
+All lengths are measured downward from the top of the column. Section~\ref{sec:formal-tex}
+summarizes which concepts of \TeX{} (\cs{box}255, inserts, marks and so on) the symbols
+correspond to. A part of the proofs has also been checked with the proof assistant Lean~4
+(Section~\ref{sec:lean}).
+\end{evenendmulticols}
+
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}[\section{Requirements of macrotypography}\label{sec:f-req}%
+When the main text in columns ends in the middle of a page, \LaTeX{} fills the columns from
+the left (unbalanced). evenend resets this into a page on which the bottoms of the columns
+are even. What is required of the page then is listed below, aspect by aspect.]
+\yousei{1}{Structure}The references are not moved. The horizontal reference is the columns
+    (the number of columns, the column width and the column gap); the vertical reference is
+    the line grid (every line pitch from the baseline of the first line).
+\yousei{2}{Text area}Every column fits in the height of the text area that is available
+    to the column set.
+\yousei{3}{Reading order}The order of the main text is not changed. Figures and tables
+    also keep their numerical order and are not moved to an earlier column.
+\yousei{4}{Placement}A footnote is placed either at the bottom of the column that
+    contains its reference or in the full width at the bottom of the text area. A top float
+    is placed at the top of a column and a bottom float at the bottom of a column.
+\yousei{5}{Balance}Except for the last column that has content, the bottoms of the
+    columns are at one position. The last column does not go beyond it.
+\yousei{6}{Alignment}The bottom of a column is measured by its visible bottom. To make
+    the bottoms even, the lines of the main text are not moved off the line grid.
+\yousei{7}{White space}The column set is made as low as possible, and the white space is
+    gathered below the column set. The space that adjusts the height is put not between
+    lines but at the boundary between the main text and a float or between the main text
+    and the footnotes.
+\yousei{8}{Consistency}Figures and tables are moved as little as possible from the
+    columns where \LaTeX{} placed them. The same procedure is used both when the column set
+    is changed in the middle of a page and when a page is reset.
+\end{evenendmulticols}
+The horizontal reference does not appear in the formulas of this document. The column width
+and the column gap are fixed at the beginning, and the lines of the main text and the floats
+have been set to that width, so only the vertical direction is re-decided. In what follows
+we deal only with the heights of the material and the positions at which it is divided into
+columns.
+
+The requirements may conflict with one another. Since neither a line nor a float can be
+divided, (M5) may be impossible to satisfy when (M6) is kept. Which is kept first shows in
+the way the conditions of the problem are set up (Problem~\ref{prob:main}) and in the order
+of the procedure (Proposition~\ref{prop:main}).
+
+\section{Structure: the column set and the material}\label{sec:f-structure}
+
+The structure of the page (M1) is expressed by the number of columns $N$, the line pitch $b$
+and the position $\tau$ of the baseline of the first line. The line grid consists of the
+positions $\tau+\ell b$ ($\ell=0,1,\dots$). The text area (M2) is expressed by the height $H$
+of a column. The three things put into the columns, namely the main text, the column floats
+and the footnotes, are called the material.
+
+\begin{stmt}[column set]{Definition}\label{def:frame}
+Let $N\ge 1$ be the number of columns, $H$ the height of a column, $b$ the line pitch
+(\cs{baselineskip}) and $\tau$ the position of the baseline of the first line (\cs{topskip}).
+$H$ is the height of the text area minus the full-width floats, the column sets already
+stacked on the page and the space after them (\cs{@colht})
+(Figure~\ref{fig:formal-frame}, left).
+\end{stmt}
+
+On the left of Figure~\ref{fig:formal-frame}, the height $H$ of a column is the height of
+the text area minus the full-width float, the column set already stacked and the space
+after it (the columns are the areas with the very light background). The right shows the
+required height defined in Definition~\ref{def:used}. The required height $U_i$ of column $i$
+is the sum of the height $|F_i|$ of the floats (including the space around them), the height
+$|T_i|$ of the main text and the height $G_i$ of the footnotes (including the separating rule
+and the space above it). If $U_i\le h$ in every column, the layout fits in $h$.
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% a column set in a page
+    \draw (0,0) rectangle (50,70);
+    \node[lab,above] at (25,70) {text area};
+    \fill[fl] (0,62) rectangle (50,70);
+    \node[lab,text=white] at (25,66) {full-width float};
+    \foreach \i in {0,...,2} {\fill[txt] (0,59-3*\i) rectangle (23,57.2-3*\i);
+      \fill[txt] (27,59-3*\i) rectangle (50,57.2-3*\i);}
+    \node[lab,left,align=right] at (-1,55) {column set\\already stacked};
+    \draw[|-|] (-2,50.5) -- node[lab,left] {space} (-2,46);
+    \fill[black!8] (0,0) rectangle (23,46);
+    \fill[black!8] (27,0) rectangle (50,46);
+    \draw (0,0) rectangle (50,70);
+    \node[lab] at (11.5,23) {column 1};
+    \node[lab] at (38.5,23) {column $N$};
+    \draw[<->] (53,0) -- node[lab,right] {$H$} (53,46);
+    %% the content of column i
+    \begin{scope}[xshift=70.2mm]
+      \node[lab,above] at (17,70) {column $i$};
+      \fill[fl] (0,60) rectangle (34,70);
+      \node[lab,text=white] at (17,65) {top float};
+      \foreach \i in {0,...,6} \fill[txt] (0,55-4*\i) rectangle (34,52.8-4*\i);
+      \draw[|-|] (-3,48.8) -- node[lab,left=4pt] {$b$} (-3,44.8);
+      \draw (0,24) -- (12,24);
+      \fill[txt] (0,20.4) rectangle (34,22);
+      \fill[txt] (0,17) rectangle (22,18.6);
+      \node[lab,left] at (-1,20) {footnote};
+      \draw[densely dashed] (-6,12) -- (60,12);
+      \draw (-6,0) -- (68,0);
+      \draw[|-|] (37,70) -- node[lab,right] {$|F_i|$} (37,57);
+      \draw[|-|] (37,57) -- node[lab,right] {$|T_i|$} (37,28.8);
+      \draw[|-|] (37,28.8) -- node[lab,right] {$G_i$} (37,17);
+      \draw[<->] (48,70) -- node[lab,right] {$U_i$} (48,17);
+      \draw[<->] (56,70) -- node[lab,right,pos=.3] {$h$} (56,12);
+      \draw[<->] (64,70) -- node[lab,right,pos=.2] {$H$} (64,0);
+    \end{scope}
+  \end{tikzpicture}
+  \caption{The column set and the required height (Definitions~\ref{def:frame} and~\ref{def:used})}
+  \label{fig:formal-frame}
+\end{figure}
+
+\begin{stmt}[column set]{Example}\label{ex:frame}
+The examples of this section use the following single column set throughout
+(Figure~\ref{fig:ex-frame}). The number of columns is $N=3$, the line pitch is
+$b=12\,\mathrm{pt}$, and the position of the baseline of the first line is
+$\tau=10\,\mathrm{pt}$. The height of the text area is $238\,\mathrm{pt}$; there is a
+full-width float at the top, which occupies $60\,\mathrm{pt}$ including the space below it.
+Hence the height of a column is $H=238-60=178\,\mathrm{pt}$. Since $178=\tau+14b$, one column
+holds 15 lines of the main text.
+\end{stmt}
+
+In Figure~\ref{fig:ex-frame}, the height of the text area minus the full-width float and the
+space below it is the height $H$ of a column (the columns are the areas with the very light
+background).
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=1mm,y=-.25mm]
+    \fill[black!45] (0,0) rectangle (68,48);
+    \node[white] at (34,24) {full-width float};
+    \foreach \x in {0,24,48} {\excol{\x}{60}}
+    \foreach \x/\i in {10/1,34/2,58/3} {\node at (\x,149) {column \i};}
+    \draw (0,0) rectangle (68,238);
+    \draw[<->] (72,0) -- (72,60) node[midway,right=2pt] {$60\,\mathrm{pt}$ (including the space below)};
+    \draw[<->] (72,60) -- (72,238) node[midway,right=2pt] {$H=178\,\mathrm{pt}$ (15 lines)};
+    \draw[<->] (-4,0) -- (-4,238) node[midway,left=2pt] {text area $238\,\mathrm{pt}$};
+  \end{tikzpicture}
+  \caption{The column set of Example~\ref{ex:frame}}
+  \label{fig:ex-frame}
+\end{figure}
+
+
+\begin{stmt}[material]{Definition}\label{def:material}
+The \kyocho{material} of a page is the following triple $M=(T,F,\Phi)$.
+\begin{itemize}
+  \item The main text $T=(t_1,\dots,t_n)$: the vertical list obtained by joining the main
+    text of all the columns set by \LaTeX{} into one list in reading order. Its elements are
+    boxes (lines and so on), glue, kerns and penalties. The glue that \TeX{} discarded at
+    the column breaks is restored before joining.
+  \item The sequence of column floats $F=(f_1,\dots,f_m)$, in numerical order. $f_j$ has a
+    height $|f_j|$ (including the space around it), a position
+    $\pi_j\in\{\mbox{top},\mbox{bottom}\}$ and the column $o_j\in\{1,\dots,N\}$ where \LaTeX{}
+    placed it. For a float that \LaTeX{} has not yet placed (a deferred float), $o_j=1$.
+  \item The set of footnotes $\Phi$: a footnote $\varphi$ has a height $|\varphi|$ and the
+    line $a(\varphi)\in\{1,\dots,n\}$ of its reference.
+\end{itemize}
+\end{stmt}
+
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{2}
+\begin{stmt}[material]{Example}\label{ex:material}
+The following material is set in the column set of Example~\ref{ex:frame}
+(Figure~\ref{fig:ex-material}).
+\begin{itemize}
+  \item The main text $T$ has 23 lines, and the glue between lines is the line pitch only.
+    In what follows only the lines are numbered, and we write $T=(t_1,\dots,t_{23})$.
+  \item There is one column float, $F=(f_1)$, with height $|f_1|=48\,\mathrm{pt}$ (including
+    the space below it; this is $4b$) and position $\pi_1=\mbox{top}$. \LaTeX{} placed it in
+    column 1 ($o_1=1$).
+  \item There is one footnote, $\Phi=\{\varphi\}$, whose reference is in the third line
+    ($a(\varphi)=3$). The height of the footnote stack, including the separating rule and
+    the space above it, is $20\,\mathrm{pt}$.
+\end{itemize}
+The depth of every line of the main text is $d=3\,\mathrm{pt}$.
+\end{stmt}
+\end{evenendmulticols}
+In Figure~\ref{fig:ex-material}, the main text $T$ is the 23 lines joined into one list,
+$f_1$ is the column float, and $\varphi$ is the footnote whose reference is in the third
+line (\textdagger).
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.7mm,y=-.16mm]
+    \exlines{0}{10}{23}
+    \node[left=2pt] at (0,6.5) {$t_1$};
+    \node[left=2pt] at (0,30.5) {$t_3$};
+    \node[left=2pt] at (0,270.5) {$t_{23}$};
+    \node[font=\footnotesize] at (17,30.5) {\textdagger};
+    \node at (10,298) {main text $T$};
+    \exfloat{40}{0}
+    \draw[<->] (63,0) -- (63,48) node[midway,right=2pt] {$|f_1|=48\,\mathrm{pt}$};
+    \draw[densely dotted] (60,48) -- (64,48);
+    \node[anchor=west] at (38,72) {float $f_1$ (top, $o_1=1$)};
+    \exfoot{40}{120}
+    \draw[<->] (63,100) -- (63,120) node[midway,right=2pt] {$20\,\mathrm{pt}$};
+    \node[anchor=west] at (38,146) {footnote $\varphi$ ($a(\varphi)=3$)};
+    \draw[->,densely dashed] (20,30.5) to[out=0,in=180] (30,80) to[out=0,in=180] (39,112);
+  \end{tikzpicture}
+  \caption{The material of Example~\ref{ex:material}}
+  \label{fig:ex-material}
+\end{figure}
+
+
+\section{Layout and reading order}\label{sec:f-layout}
+
+The material divided into columns is called a layout. The reading order (M3) is built into
+the definition of a layout. The main text is only divided at breaks, so its order does not
+change; on the assignment of floats we impose the conditions that the numerical order is
+kept and that no float is moved to an earlier column.
+
+%% Tuning: Figure 4 is placed at the beginning of Section 3. So that it does not come before
+%% the heading of Section 3, it is not put at the top of this page but sent to the top of the next
+\suppressfloats[t]
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% the material: floats F and main text T
+    \node[lab,above] at (-30,61) {floats $F$};
+    \fill[fl] (-36,48) rectangle (-24,56);
+    \node[lab,text=white] at (-30,52) {$f_1$};
+    \fill[fl] (-36,34) rectangle (-24,42);
+    \node[lab,text=white] at (-30,38) {$f_2$};
+    \node[lab,below,align=center] at (-30,33) {$o_1=1$\\$o_2=2$};
+    \node[lab,above] at (6,61) {main text $T$};
+    \foreach \i in {0,...,19} \fill[txt] (0,60-3*\i) rectangle (12,58.2-3*\i);
+    \foreach \y/\t in {60.6/{$k_0=0$},39.6/{$k_1$},18.6/{$k_2$},0.6/{$k_3=n$}}
+      {\draw (-2,\y) -- (14,\y); \node[lab,left] at (-2,\y) {\t};}
+    \draw[|-|] (17,60) -- node[lab,right] {$T_1$} (17,40.2);
+    \draw[|-|] (17,39) -- node[lab,right] {$T_2$} (17,19.2);
+    \draw[|-|] (17,18) -- node[lab,right] {$T_3$} (17,1.2);
+    \draw[->] (28,30) -- node[lab,above,align=center] {layout\\$(k,s)$} (42,30);
+    %% the layout
+    \begin{scope}[xshift=43.2mm]
+      \foreach \c/\t in {0/column 1,24/column 2,48/column 3} \node[lab,above] at (\c+9,61) {\t};
+      \fill[fl] (0,52) rectangle (18,60);
+      \node[lab,text=white] at (9,56) {$f_1$};
+      \foreach \i in {0,...,6} \fill[txt] (0,50-3*\i) rectangle (18,48.2-3*\i);
+      \node[lab,below] at (9,29.5) {$T_1$};
+      \foreach \i in {0,...,6} \fill[txt] (24,60-3*\i) rectangle (42,58.2-3*\i);
+      \node[lab,below] at (33,39.5) {$T_2$};
+      \fill[fl] (48,52) rectangle (66,60);
+      \node[lab,text=white] at (57,56) {$f_2$};
+      \foreach \i in {0,...,5} \fill[txt] (48,50-3*\i) rectangle (66,48.2-3*\i);
+      \node[lab,below] at (57,32.5) {$T_3$};
+      \node[lab,below,align=center] at (9,22) {$s(1)=1$\\($=o_1$)};
+      \node[lab,below,align=center] at (57,22) {$s(2)=3$\\($>o_2$; to a\\later column)};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{\baselineskip}
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    \node[lab,align=left,anchor=west] at (-38,10) {$S$ for $N=2$,\\$m=2$,\\$o=(1,1)$};
+    %% s=(1,1)
+    \begin{scope}
+      \fill[fl] (0,16) rectangle (9,21); \node[lab,text=white] at (4.5,18.5) {1};
+      \fill[fl] (0,10) rectangle (9,15); \node[lab,text=white] at (4.5,12.5) {2};
+      \foreach \i in {0,...,2} \fill[txt] (0,8-3*\i) rectangle (9,6.5-3*\i);
+      \foreach \i in {0,...,6} \fill[txt] (11,20-3*\i) rectangle (20,18.5-3*\i);
+      \node[lab,below,align=center] at (10,-1) {$s=(1,1)$\\$\mu=0$};
+    \end{scope}
+    %% s=(1,2)
+    \begin{scope}[xshift=30.6mm]
+      \fill[fl] (0,16) rectangle (9,21); \node[lab,text=white] at (4.5,18.5) {1};
+      \foreach \i in {0,...,4} \fill[txt] (0,14-3*\i) rectangle (9,12.5-3*\i);
+      \fill[fl] (11,16) rectangle (20,21); \node[lab,text=white] at (15.5,18.5) {2};
+      \foreach \i in {0,...,4} \fill[txt] (11,14-3*\i) rectangle (20,12.5-3*\i);
+      \node[lab,below,align=center] at (10,-1) {$s=(1,2)$\\$\mu=1$};
+    \end{scope}
+    %% s=(2,2)
+    \begin{scope}[xshift=61.2mm]
+      \foreach \i in {0,...,6} \fill[txt] (0,20-3*\i) rectangle (9,18.5-3*\i);
+      \fill[fl] (11,16) rectangle (20,21); \node[lab,text=white] at (15.5,18.5) {1};
+      \fill[fl] (11,10) rectangle (20,15); \node[lab,text=white] at (15.5,12.5) {2};
+      \foreach \i in {0,...,2} \fill[txt] (11,8-3*\i) rectangle (20,6.5-3*\i);
+      \node[lab,below,align=center] at (10,-1) {$s=(2,2)$\\$\mu=2$};
+    \end{scope}
+    %% s=(2,1): against the numerical order
+    \begin{scope}[xshift=91.8mm]
+      \fill[fl] (0,16) rectangle (9,21); \node[lab,text=white] at (4.5,18.5) {2};
+      \foreach \i in {0,...,4} \fill[txt] (0,14-3*\i) rectangle (9,12.5-3*\i);
+      \fill[fl] (11,16) rectangle (20,21); \node[lab,text=white] at (15.5,18.5) {1};
+      \foreach \i in {0,...,4} \fill[txt] (11,14-3*\i) rectangle (20,12.5-3*\i);
+      \draw[thick] (-2,-1) -- (22,23) (-2,23) -- (22,-1);
+      \node[lab,below,align=center] at (10,-1) {$s=(2,1)$\\against the\\numerical order};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Material and layout (Definitions~\ref{def:material} and~\ref{def:layout})}
+  \label{fig:formal-layout}
+\end{figure}
+
+\begin{stmt}[layout]{Definition}\label{def:layout}
+A \kyocho{layout} of the material $M$ is the following pair $(k,s)$
+(Figure~\ref{fig:formal-layout}).
+\begin{itemize}
+  \item The breaks $k=(k_0,\dots,k_N)$, $0=k_0\le k_1\le\dots\le k_N=n$. The main text of
+    column $i$ is $T_i=(t_{k_{i-1}+1},\dots,t_{k_i})$. Breaks are restricted to positions
+    where \TeX{} can break a page. Discardable elements (glue and so on) that come at the
+    head of a column are removed from $T_i$.
+  \item The assignment of floats $s\colon\{1,\dots,m\}\to\{1,\dots,N\}$, which satisfies the
+    following two conditions.
+    \begin{enumerate}
+      \item The numerical order is kept: $s(j)\le s(j+1)$.
+      \item No float is moved to an earlier column: $s(j)\ge o_j$. For a float spanning some
+        of the columns, $s(j)=o_j$.
+    \end{enumerate}
+\end{itemize}
+The set of all assignments is written $S$. The page set by \LaTeX{} gives one layout
+$(k^0,s^0)$ (with $s^0(j)=o_j$).
+\end{stmt}
+
+In the upper part of Figure~\ref{fig:formal-layout}, the main text $T$ is divided at the
+breaks $k_1$ and $k_2$ into $T_1$, $T_2$ and $T_3$, and the floats are put into columns by the
+assignment $s$. $f_2$ is moved from column 2, where \LaTeX{} placed it, to column 3. The lower
+part is an example of the set $S$ of all assignments. When \LaTeX{} placed both of the two
+floats in column 1, $S$ consists of the three on the left. $\mu$ is the amount of movement
+(Problem~\ref{prob:main}).
+
+
+
+\begin{stmt}[layout]{Example}\label{ex:layout}
+We give two layouts of the material of Example~\ref{ex:material}
+(Figure~\ref{fig:ex-layout}). Since there is one float and $o_1=1$, there are three
+assignments, $s(1)=1,2,3$ ($S$ has three elements).
+\begin{itemize}
+  \item The layout $(k^0,s^0)$ set by \LaTeX{}: $k^0=(0,9,23,23)$, $s^0(1)=1$. Column 1 holds
+    the float, 9 lines and the footnote, column 2 holds 14 lines, and column 3 is empty.
+  \item The balanced layout $(k,s)$: $k=(0,4,14,23)$, $s(1)=1$. Column 1 holds the float,
+    4 lines and the footnote, column 2 holds 10 lines, and column 3 holds 9 lines.
+\end{itemize}
+In both, the third line, which contains the reference of the footnote, is in column 1.
+\end{stmt}
+
+
+The left of Figure~\ref{fig:ex-layout} is the layout set by \LaTeX{}. Since the columns are
+filled from the first, column 3 is empty. The right is the balanced layout. The same
+material is divided into three columns by changing only the breaks.
+
+%% Tuning: placed at the bottom of the page so that it does not interrupt the list in a definition
+\begin{figure}[bp]
+  \centering
+  \begin{tikzpicture}[alg,x=1mm,y=-.25mm]
+    \foreach \x in {0,24,48} {\excol{\x}{0}}
+    \exfloat{0}{0}\exlines{0}{58}{9}\exfoot{0}{178}
+    \exlines{24}{10}{14}
+    \node[font=\footnotesize] at (17,78.5) {\textdagger};
+    \node at (34,192) {$k^0=(0,9,23,23)$, $s^0(1)=1$};
+    \begin{scope}[xshift=84mm]
+      \foreach \x in {0,24,48} {\excol{\x}{0}}
+      \exfloat{0}{0}\exlines{0}{58}{4}\exfoot{0}{118}
+      \exlines{24}{10}{10}
+      \exlines{48}{10}{9}
+      \node[font=\footnotesize] at (17,78.5) {\textdagger};
+      \node at (34,192) {$k=(0,4,14,23)$, $s(1)=1$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{The two layouts of Example~\ref{ex:layout}}
+  \label{fig:ex-layout}
+\end{figure}
+
+\section{Height and bottom: the quantities of the text area and of alignment}\label{sec:f-height}
+
+Two quantities that measure a layout are defined. The required height is the height occupied
+by what is put into a column, and is used to check whether it fits in the text area (M2). The
+visible bottom is the bottom, as seen by the eye, of whatever comes last in a column, and is
+used to measure the position at which columns are balanced (M5, M6). The two are different
+quantities. The required height counts up to the baseline of the last line; the visible
+bottom adds what is seen below it.
+
+\begin{stmt}[required height]{Definition}\label{def:used}
+For column $i$ of a layout $(k,s)$, the following quantities are defined
+(Figure~\ref{fig:formal-frame}, right).
+\begin{itemize}
+  \item The height $|F_i|$ of the floats. Let $F_i=\{f_j : s(j)=i\}$ be the collection of
+    the floats assigned to column $i$, and let $|F_i|=\sum_{s(j)=i}|f_j|$.
+  \item The height $|T_i|$ of the main text: the natural height of $T_i$ (the height with
+    no glue stretched or shrunk).
+  \item The height $G_i(k)$ of the footnotes. Let
+    $\Phi_i=\{\varphi\in\Phi : k_{i-1}<a(\varphi)\le k_i\}$ be the set of the footnotes whose
+    references fall in column $i$. With \opt{footnote=column}, it is the height of the stack
+    of the footnotes of $\Phi_i$ (including the separating rule and the space above it) plus
+    the depth $d$ of a line of the main text (Definition~\ref{def:bottom}), rounded up to a
+    multiple of $b$. With \opt{footnote=page}, $G_i=0$, and instead the footnote area of the
+    page (the height of $\Phi$ set in the full width) is subtracted from $H$ in advance.
+\end{itemize}
+The \kyocho{required height} of column $i$ is $U_i(k,s)=|F_i|+|T_i|+G_i(k)$. For a height
+$h\le H$, the layout is said to \kyocho{fit in $h$} when $U_i\le h$ for all $i$.
+\end{stmt}
+
+\begin{multicols}{2}
+\begin{stmt}[required height]{Example}\label{ex:used}
+We compute the required heights of the balanced layout $k=(0,4,14,23)$
+(Example~\ref{ex:layout}) (Figure~\ref{fig:ex-used}). The height of $\ell$ lines of the main
+text is $\tau+(\ell-1)b$, the sum of $\tau$ up to the baseline of the first line and $\ell-1$
+line pitches.
+\begin{itemize}
+  \item Column 1: $|F_1|=48$, $|T_1|=10+3\cdot12=46$. Adding the depth of a line $d=3$ to the
+    footnote stack $20$ gives $23$, which is rounded up to a multiple of $b=12$: $G_1=24$.
+    Hence $U_1=48+46+24=118$.
+  \item Column 2: $|F_2|=0$, $|T_2|=10+9\cdot12=118$, $G_2=0$. Hence $U_2=118$.
+  \item Column 3: $|F_3|=0$, $|T_3|=10+8\cdot12=106$, $G_3=0$. Hence $U_3=106$.
+\end{itemize}
+(The unit is pt.) Since $U_i\le118$ in every column, this layout fits in
+$h=118\,\mathrm{pt}$. In the layout $k^0$ of \LaTeX{}, $U_1=48+106+24=178$, $U_2=166$ and
+$U_3=0$, so it fits only in $h=H=178\,\mathrm{pt}$.
+\end{stmt}
+\end{multicols}
+
+In Figure~\ref{fig:ex-used}, the required height of column 1 is the sum of the heights of
+the float, the four lines of the main text and the footnote. The height of the main text
+goes up to the baseline of the last line; the depth of the line is not counted.
+
+%% Tuning: placed at the bottom of the page so that it does not interrupt the list in a definition
+\begin{figure}[bp]
+  \centering
+  \begin{tikzpicture}[alg,x=1mm,y=-.25mm]
+    \foreach \x in {0,24,48} {\excol{\x}{0}}
+    \exfloat{0}{0}\exlines{0}{58}{4}\exfoot{0}{118}
+    \exlines{24}{10}{10}
+    \exlines{48}{10}{9}
+    \draw[densely dashed] (-2,118) -- (72,118) node[right=1pt] {$h=118$};
+    \draw[<->] (-4,0) -- (-4,48) node[midway,left=2pt] {$|F_1|=48$};
+    \draw[<->] (-4,48) -- (-4,94) node[midway,left=2pt] {$|T_1|=46$};
+    \draw[<->] (-4,94) -- (-4,118) node[midway,left=2pt] {$G_1=24$};
+    \draw (-6,0) -- (-2,0) (-6,48) -- (-2,48) (-6,94) -- (-2,94) (-6,118) -- (-2,118);
+    \draw[<->] (46,0) -- (46,118);
+    \node[fill=white,inner sep=1pt] at (46,140) {$|T_2|=118$};
+    \draw[<->] (70,0) -- (70,106) node[midway,right=2pt] {$|T_3|=106$};
+    \foreach \x/\u in {10/{U_1=118},34/{U_2=118},58/{U_3=106}} {\node at (\x,192) {$\u$};}
+  \end{tikzpicture}
+  \caption{The required heights of Example~\ref{ex:used} (in pt)}
+  \label{fig:ex-used}
+\end{figure}
+
+\begin{stmt}[visible bottom]{Definition}\label{def:bottom}
+Let $d$ be the most frequent value among the depths of the lines of $T$ (the standard depth
+of a line of the main text). The \kyocho{visible bottom} $v_i$ of column $i$ of a layout is
+defined as follows, according to the last element of the column
+(Figure~\ref{fig:formal-even}).
+\begin{itemize}
+  \item A column that ends with a line of the main text: the position of the baseline of the
+    last line plus $d$.
+  \item A column that ends with a bottom float: the bottom of that float.
+  \item A column that ends with column footnotes (\opt{footnote=column}): the position
+    obtained by putting the baseline of the last line of the footnotes at the first position
+    of the line grid (a position of the form $\tau+\ell b$) after the main text at which the
+    footnotes fit, plus $d$.
+  \item A column that ends with a vertical box whose content protrudes below the bottom of
+    the box: the bottom of the content.
+\end{itemize}
+We write $v_i$ as the sum $v_i=n_i+e_i$ of the position $n_i$ of the reference line of the
+last element of the column and the part $e_i$ seen below it. In a column that ends with a
+line of the main text or with column footnotes $e_i=d$, and in a column that ends with a
+bottom float $e_i=0$.
+\end{stmt}
+
+\begin{multicols}{2}
+\begin{stmt}[visible bottom]{Example}\label{ex:bottom}
+We compute the visible bottoms of the balanced layout of Example~\ref{ex:layout}
+(Figure~\ref{fig:ex-bottom}).
+\begin{itemize}
+  \item Column 2 ends with a line of the main text. The baseline of the last line is at
+    $118$, and $v_2=118+d=121$.
+  \item Column 3 also ends with a line of the main text. The baseline of the last line is
+    at $106$, and $v_3=106+3=109$.
+  \item Column 1 ends with column footnotes. The baseline of the last line of the main text
+    is at $48+46=94$. Below it, $23$ in total is needed, the depth of the line $3$ and the
+    footnote stack $20$, so the first position of the line grid at which the footnote fits
+    is two lines below, $94+2\cdot12=118$. The baseline of the last line of the footnote is
+    put there, so $v_1=118+3=121$.
+\end{itemize}
+(The unit is pt.) In the decomposition at the end of Definition~\ref{def:bottom},
+$(n_1,n_2,n_3)=(118,118,106)$ and $e_i=3$.
+\end{stmt}
+\end{multicols}
+
+In Figure~\ref{fig:ex-bottom}, the solid lines are the baselines of the last lines and the
+dashed lines are the visible bottoms; their difference is the depth of a line,
+$d=3\,\mathrm{pt}$. The footnote of column 1 has the baseline of its last line at the
+position of the line grid two lines below the main text.
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=1mm,y=-.25mm]
+    \foreach \x in {0,24,48} {\excol{\x}{0}}
+    \exfloat{0}{0}\exlines{0}{58}{4}\exfoot{0}{118}
+    \exlines{24}{10}{10}
+    \exlines{48}{10}{9}
+    \draw (-2,118) -- (44,118);
+    \node[left=2pt] at (-2,112) {baseline $118$};
+    \draw[densely dashed] (-2,121) -- (44,121);
+    \node[left=2pt] at (-2,128) {$v_1=v_2=121$};
+    \draw (48,106) -- (70,106) node[right=2pt,yshift=5pt] {baseline $106$};
+    \draw[densely dashed] (48,109) -- (70,109) node[right=2pt,yshift=-5pt] {$v_3=109$};
+  \end{tikzpicture}
+  \caption{The visible bottoms of Example~\ref{ex:bottom} (in pt)}
+  \label{fig:ex-bottom}
+\end{figure}
+
+\section{Balance and alignment: balanced layouts and the problem}\label{sec:f-even}
+
+Balance (M5) and alignment (M6) are combined into one definition. Conditions 1 and 2 are the
+balance: the columns before the last are brought to one bottom, and only the last column may
+be shorter. Condition 3 is the alignment: it requires that the lines of a column that
+consists of the main text only are not moved off the line grid. Because of condition 3, a
+layout in which the bottoms are made even by stretching the space between the lines of a
+text-only column is not called a balanced layout.
+
+\begin{stmt}[balanced layout]{Definition}\label{def:even}
+Let $L$ be the last column of a layout that has content (the columns after $L$ are empty).
+The layout is said to be \kyocho{balanced at the bottom $\beta$} when the following three
+conditions hold.
+\begin{enumerate}
+  \item In every column $i<L$, $v_i=\beta$ can be attained by stretching or shrinking glue.
+  \item $v_L\le\beta$ (the last column may be shorter, but is not made higher).
+  \item In a text-only column (a column with neither floats nor footnotes), no glue is
+    stretched or shrunk. That is, the positions of the lines remain those at which \LaTeX{}
+    sets them.
+\end{enumerate}
+\end{stmt}
+
+The bands in Figure~\ref{fig:formal-even} are lines, and the lower edge of a band is the
+baseline. Column 1 is a text-only column, and its lines are not moved from the positions
+$\tau+\ell b$. In column 2, the space between the main text and the bottom float is stretched
+or shrunk so that the bottom of the float comes to $\beta$. Column 3 is the last column $L$
+that has content, and it only has to be no higher than $\beta$. The last line of column
+footnotes is put on the line grid ($\tau+\ell b$).{\widowpenalty=10000\par}
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% column 1: main text only
+    \foreach \i in {0,...,11} \fill[txt] (0,59.2-4*\i) rectangle (30,57-4*\i);
+    \draw[|-|] (-3,60) -- node[lab,left=4pt] {$\tau$} (-3,57);
+    \draw[|-|] (-3,53) -- node[lab,left=4pt] {$b$} (-3,49);
+    \node[lab,above] at (15,60) {column 1};
+    %% column 2: a bottom float
+    \foreach \i in {0,...,6} \fill[txt] (48,59.2-4*\i) rectangle (78,57-4*\i);
+    \fill[fl] (48,12) rectangle (78,25);
+    \node[lab,text=white] at (63,18.5) {bottom float};
+    \draw[|-|] (45,32) -- node[lab,left] {space} (45,25);
+    \node[lab,above] at (63,60) {column 2};
+    %% column 3: the last column, ending with footnotes
+    \foreach \i in {0,...,5} \fill[txt] (96,59.2-4*\i) rectangle (126,57-4*\i);
+    \draw (96,32.5) -- (106,32.5);
+    \fill[txt] (96,28.8) rectangle (126,30.4);
+    \fill[txt] (96,25) rectangle (114,26.6);
+    \node[lab,above] at (111,60) {column 3 ($=L$)};
+    \draw[densely dashed] (93,24) -- (129,24);
+    \node[lab,right] at (129,24) {$v_3$};
+    %% the bottom
+    \draw[densely dashed] (-6,12) -- (129,12);
+    \node[lab,right] at (129,12) {$\beta$};
+    \node[lab,below,align=center] at (15,10) {ends with a line of the main text\\$v_1={}$last baseline${}+d$};
+    \node[lab,below,align=center] at (63,10) {ends with a bottom float\\$v_2={}$bottom of the float};
+    \node[lab,below,align=center] at (111,10) {ends with footnotes\\$v_3\le\beta$ (the last column\\may be shorter)};
+  \end{tikzpicture}
+  \caption{Visible bottoms and a balanced layout (Definitions~\ref{def:bottom} and~\ref{def:even})}
+  \label{fig:formal-even}
+\end{figure}
+
+%% Avoid only two or three lines at the bottom of the page (the lower limit is raised here only)
+\premulticols=8\baselineskip
+\begin{multicols}{2}
+\begin{stmt}[balanced layout]{Example}\label{ex:even}
+The layout of Example~\ref{ex:bottom} is balanced at the bottom $\beta=121\,\mathrm{pt}$
+(Figure~\ref{fig:ex-even}, left). The last column that has content is $L=3$.
+\begin{enumerate}
+  \item Columns 1 and 2 have $v_1=v_2=121=\beta$, and no glue needs to be stretched or
+    shrunk.
+  \item $v_3=109\le\beta$.
+  \item The text-only columns 2 and 3 have their lines unmoved.
+\end{enumerate}
+As an example of a layout that is not balanced, take the breaks $k'=(0,4,13,23)$ with the
+same material (Figure~\ref{fig:ex-even}, right). Column 2 has 9 lines and column 3 has 10,
+and the visible bottoms are $(v_1,v_2,v_3)=(121,109,121)$. Since column 2 is a text-only
+column, it cannot be stretched by condition 3, and to satisfy condition 1 we must take
+$\beta=109$. But then $v_3=121>109$, against condition 2. Hence this layout is not balanced
+at any $\beta$.
+\end{stmt}
+\end{multicols}
+\premulticols=50pt
+
+The left of Figure~\ref{fig:ex-even} is a layout balanced at the bottom $\beta$. The last
+column 3 may be shorter. The right is a layout in which column 2, a column before the last,
+is one line shorter. Column 2 is a text-only column and cannot be stretched, so the layout
+is not balanced (in both, the lower part of the columns is omitted).
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=1mm,y=-.25mm]
+    \foreach \x in {0,24,48} {\excol[136]{\x}{0}}
+    \exfloat{0}{0}\exlines{0}{58}{4}\exfoot{0}{118}
+    \exlines{24}{10}{10}
+    \exlines{48}{10}{9}
+    \draw[densely dashed] (-2,121) -- (70,121) node[right=1pt] {$\beta$};
+    \node at (34,150) {$k=(0,4,14,23)$: balanced};
+    \begin{scope}[xshift=78mm]
+      \foreach \x in {0,24,48} {\excol[136]{\x}{0}}
+      \exfloat{0}{0}\exlines{0}{58}{4}\exfoot{0}{118}
+      \exlines{24}{10}{9}
+      \exlines{48}{10}{10}
+      \draw[densely dashed] (-2,121) -- (70,121);
+      \draw[<->] (34,109) -- (34,121);
+      \node[right=1pt,font=\footnotesize] at (34,128) {one line shorter};
+      \node at (34,150) {$k'=(0,4,13,23)$: not balanced};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{The two layouts of Example~\ref{ex:even}}
+  \label{fig:ex-even}
+\end{figure}
+
+\par\addvspace{.5\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\komidashi{The problem}
+With the definitions so far, the requirements are replaced by the conditions of a problem.
+\begin{tcolorbox}
+\begin{stmt}[balancing the last page]{Problem}\label{prob:main}
+Let the material $M$, the number of columns $N$ and the height $H$ of a column be given, and
+suppose that $M$ has been set by \LaTeX{} in $N$ columns of height $H$. Find a layout $(k,s)$
+and a height $h\le H$ that satisfy the following.
+\begin{multicols}{2}
+\begin{enumerate}
+  \item[(P1)\hspace{.5\zw}] The layout fits in $h$.
+  \item[(P2)\hspace{.5\zw}] The order is kept. The main text remains in reading order (it is
+    only divided at the breaks $k$), and for the floats $s\in S$.
+  \item[(P3)\hspace{.5\zw}] The footnotes are placed at the bottom of the column that
+    contains the reference with \opt{footnote=column}, and in the full width at the bottom
+    of the text area with \opt{footnote=page}.
+  \item[(P4)\hspace{.5\zw}] The layout is balanced at some bottom $\beta\le h$.
+  \item[(P5)\hspace{.5\zw}] Among those that satisfy (P1) to (P4), $h$ is the smallest. If
+    the difference in $h$ is less than one line, the one that moves fewer floats is chosen.
+    The amount of movement is measured by $\mu(s)=\sum_j(s(j)-o_j)$.
+\end{enumerate}
+\end{multicols}
+\end{stmt}
+\end{tcolorbox}
+\end{minipage}
+\par\addvspace{.5\baselineskip}
+
+\begin{stmt}{Remark}\label{rem:exist}
+Since neither a line nor a float can be divided, a layout that satisfies (P4) does not
+necessarily exist. Also, (P1) seems to be satisfied by the layout $(k^0,s^0)$ of \LaTeX{}
+with $h=H$, but the required height increases by the rounding up in
+Definition~\ref{def:used}, so this is not guaranteed either. The implementation therefore
+takes as its solution not an exact solution of Problem~\ref{prob:main} but the layout given
+by the procedure of the next section. What is done when no solution is obtained is also
+determined within the procedure. What can be proved about the procedure and what is not
+proved are stated separately in Proposition~\ref{prop:main} and
+Remark~\ref{rem:noproof}.
+\end{stmt}
+
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}
+\komidashi{Requirements and conditions}
+The conditions of Problem~\ref{prob:main} correspond to the requirements as follows.
+\begin{itemize}
+  \item (P1) is the text area (M2). The height $H$ of a column is not exceeded.
+  \item (P2) is the reading order (M3).
+  \item (P3) is the part of the placement (M4) that concerns where footnotes go. Where
+    floats go (a top float at the top of a column, a bottom float at the bottom of a
+    column) is determined in the procedure that builds the columns (step 5 of the procedure
+    of Proposition~\ref{prop:main}).
+  \item (P4) is the balance (M5) and the alignment (M6).
+  \item The first half of (P5) is the white space (M7). If $h$ is the smallest, the white
+    space below the column set is the largest. The second half is the consistency (M8):
+    floats are moved as little as possible.
+\end{itemize}
+The structure (M1) does not appear as a condition. It corresponds to treating $N$, $b$ and
+$\tau$ as given and not changing them. (P1) to (P4) are conditions to be satisfied, and (P5)
+is the way of choosing among those that satisfy the conditions. That is, the text area, the
+reading order, the placement, and the balance and alignment are kept first, and the white
+space and the consistency are chosen within them.
+\end{evenendmulticols}
+
+\section{Procedure and proofs}\label{sec:f-proc}
+
+The procedure consists of three layers: the greedy split, which divides the main text into
+columns once the assignment and the height are fixed (Lemma~\ref{lem:fill}); the procedure
+that searches, for each assignment, for the lowest height of the column set
+(Lemma~\ref{lem:minh}); and the whole procedure, which chooses among the candidates and
+builds the columns (Proposition~\ref{prop:main}). The text area, the reading order and the
+place of footnotes (M2 to M4) are kept by the innermost layer, the greedy split. The white
+space (M7) is handled by the layer that searches for the height, and the consistency (M8),
+the balance (M5) and the alignment (M6) by the whole procedure.
+
+Once the assignment $s$ and the height $h$ are fixed, the breaks are determined greedily.
+
+\begin{stmt}[greedy split]{Lemma}\label{lem:fill}
+For $s\in S$ and $h\le H$, the following procedure $\mathrm{Fill}(s,h)$ stops after at most
+$10(N-1)$ uses of \cs{vsplit}, and either returns one layout $(k,s)$ or fails. A layout that
+it returns satisfies (P1) to (P3).
+\end{stmt}
+\begin{tejun}
+For $i=1,\dots,N-1$ in this order, the main text of column $i$ is split off from the head of
+the remaining main text (Figure~\ref{fig:formal-fill}).
+\begin{enumerate}
+  \item Let the height available to the main text be $c=h-|F_i|-G$. Initially $G$ is the
+    height of only those footnotes that are certain to go into column $i$. If $c<0$, fail.
+  \item Split off up to the height $c$ from the remaining main text with \cs{vsplit} of
+    \TeX{}. \cs{vsplit} chooses the best break not exceeding $c$. Let this be $T_i$.
+  \item Recompute $G_i$ from the footnotes whose references are in $T_i$. If
+    $|F_i|+|T_i|+G_i\le h$, the column is settled.
+  \item If it is exceeded, make $c$ smaller by the excess and start again from step 2. If
+    it does not fit after 10 repetitions, fail.
+\end{enumerate}
+Finally, let all of the remaining main text be $T_N$. If $U_N\le h$ and no forced column
+break remains in $T_N$, return the layout. Otherwise fail.
+\end{tejun}
+\begin{multicols}{2}
+\begin{shoumei}
+\kyocho{Termination}. For each of the columns $1$ to $N-1$, steps 2 to 4 are repeated at
+most 10 times. Each repetition uses \cs{vsplit} once, so \cs{vsplit} is used at most
+$10(N-1)$ times.
+
+\kyocho{(P1)}. A column $i<N$ is settled only when $|F_i|+|T_i|+G_i\le h$ has been confirmed
+in step 3. For column $N$, $U_N\le h$ is confirmed at the end. $|F_i|$ is determined by $s$
+alone. Splitting off the later columns uses only the remaining main text, so $T_i$ of a
+settled column does not change, and neither do $|T_i|$ and $G_i$. Therefore $U_i\le h$ in
+every column of the returned layout.
+
+\kyocho{(P2)}. \cs{vsplit} splits off, from the head of the remaining main text up to a
+position where a page can be broken, without changing the order of the elements. In doing
+so it discards the discardable elements (glue, kerns and penalties) between the break and
+the first box of the remainder. Non-discardable elements in between (such as whatsits of
+\cs{special} and \cs{mark}) are kept. One glue of \cs{splittopskip} is inserted at the head
+of the remainder. That is, apart from discardable elements nothing is lost and the order
+does not change. Removing the discardable elements that come at the head of a column is as
+in Definition~\ref{def:layout}. Hence the pieces $T_1,\dots,T_N$ split off are the division
+by some breaks $k_0\le\dots\le k_N$, and the main text remains in reading order. $s$ is an
+element of $S$ from the beginning.
+
+\kyocho{(P3)}. $G_i$ in step 3 is computed only from the set $\Phi_i$ of the footnotes whose
+references fall in $T_i$. The reference is known from a mark (carrying a number) put
+immediately after the line. With \opt{footnote=column}, by (P1), every column has within
+$h$ the height $G_i$ for stacking $\Phi_i$ below the main text. Hence the footnotes can be
+placed at the bottom of the column that contains the reference. With \opt{footnote=page},
+the footnote area of the page has been subtracted from $H$ (Definition~\ref{def:used}).
+Since $h\le H$, no column reaches that area, and the footnotes can be placed in the full
+width at the bottom of the text area.
+\end{shoumei}
+\end{multicols}
+
+Figure~\ref{fig:formal-fill} shows how column $i$ is split off. At first the main text is
+split off up to the height $c$ without allowing for footnotes. If the text split off
+contains a reference to a footnote (\textdagger), $h$ is exceeded by the footnote. $c$ is
+made smaller by the excess and the split is done again; when $|F_i|+|T_i|+G_i\le h$, the
+column is settled. The lines that were not split off go to the next column.
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    \draw[densely dashed] (-8,0) -- (136,0);
+    \draw[<->] (-5,0) -- node[lab,left] {$h$} (-5,50);
+    %% steps 1 and 2
+    \fill[fl] (0,42) rectangle (28,50);
+    \node[lab,text=white] at (14,46) {float};
+    \foreach \i in {0,...,9} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
+    \node[lab] at (29.6,17.2) {\textdagger};
+    \draw[|-|] (34,50) -- node[lab,right] {$|F_i|$} (34,42);
+    \draw[|-|] (34,42) -- node[lab,right] {$c$} (34,0);
+    \node[lab,below,align=center] at (14,-11) {steps 1, 2: split off with \cs{vsplit}\\up to $c=h-|F_i|-G$};
+    \draw[->] (41,25) -- (49,25);
+    %% step 3
+    \begin{scope}[xshift=46.8mm]
+      \fill[fl] (0,42) rectangle (28,50);
+      \foreach \i in {0,...,9} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
+      \node[lab] at (29.6,17.2) {\textdagger};
+      \draw (0,-2) -- (9,-2);
+      \fill[txt] (0,-5.6) rectangle (28,-4);
+      \fill[txt] (0,-9) rectangle (16,-7.4);
+      \draw[|-|] (31,-0.3) -- (31,-9);
+      \node[lab,right] at (32,-5.5) {excess};
+      \node[lab,right] at (16.5,-8.2) {footnote};
+      \node[lab,below,align=center] at (14,-11) {step 3: with the footnotes\\recomputed, $h$ is exceeded};
+    \end{scope}
+    \draw[->] (93,25) -- (101,25);
+    %% step 4
+    \begin{scope}[xshift=93.6mm]
+      \fill[fl] (0,42) rectangle (28,50);
+      \foreach \i in {0,...,6} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
+      \node[lab] at (29.6,17.2) {\textdagger};
+      \draw (0,9) -- (9,9);
+      \fill[txt] (0,5.4) rectangle (28,7);
+      \fill[txt] (0,2) rectangle (16,3.6);
+      \draw[|-|] (34,42) -- node[lab,right] {$c'$} (34,12);
+      \draw[|-|] (34,12) -- node[lab,right] {$G_i$} (34,0);
+      \node[lab,below,align=center] at (14,-11) {step 4: with $c$ made smaller,\\the new split fits};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Splitting off column $i$ in the greedy split $\mathrm{Fill}$ (Lemma~\ref{lem:fill})}
+  \label{fig:formal-fill}
+\end{figure}
+
+\begin{stmt}{Remark}
+$\mathrm{Fill}$ is greedy and puts as much as possible into the earlier columns. Even when
+there is a layout that fits in $h$, $\mathrm{Fill}(s,h)$ may fail. Also, whether
+$\mathrm{Fill}(s,h)$ succeeds is not necessarily monotone in $h$, because the column into
+which a footnote goes changes when the breaks change.
+\end{stmt}
+
+\begin{stmt}[minimum height for each assignment]{Lemma}\label{lem:minh}
+For $s\in S$, the following procedure stops after at most
+$\max\{0,\lceil\log_2((H-h_0)/1\,\mathrm{pt})\rceil\}+6$ uses of $\mathrm{Fill}$, and either
+returns one height $h(s)\le H$ at which $\mathrm{Fill}(s,h)$ succeeds or answers ``does not
+fit''. $h_0$ is a lower bound defined in the procedure.{\widowpenalty=10000\par}
+\end{stmt}
+\begin{tejun}
+If $\mathrm{Fill}(s,H)$ fails, answer ``does not fit''. If it succeeds, take the lower bound
+\[ h_0=\Bigl\lfloor\bigl(|T|+\textstyle\sum_j|f_j|\bigr)/N\Bigr\rfloor-2b \]
+and narrow the interval $[h_0,H]$ by bisection (Figure~\ref{fig:formal-minh}). If
+$\mathrm{Fill}$ succeeds at the midpoint, move the upper end to the midpoint; if it fails,
+move the lower end; continue until the width is 1pt. Let the upper end be $h_1$. Since the
+success of $\mathrm{Fill}$ is not necessarily monotone, finally examine every 1pt from
+$h_1-4\,\mathrm{pt}$ to $h_1$, and let $h(s)$ be the first height at which it succeeds.
+However, nothing below the lower bound $h_0$ is examined (when $h_1-4\,\mathrm{pt}$ is below
+$h_0$, the examination starts from $h_0$). When $h_0$ would be negative, take
+$h_0=0$.{\widowpenalty=10000\par}
+\end{tejun}
+\begin{shoumei}
+During the bisection, $\mathrm{Fill}$ always succeeds at the upper end of the interval:
+$\mathrm{Fill}(s,H)$ succeeds at the initial upper end $H$, and the upper end is moved only
+when $\mathrm{Fill}$ succeeds at the midpoint. Hence $\mathrm{Fill}$ succeeds at $h_1$. The
+final re-examination ends at $h_1$ (when the range to examine is empty, $h_1$ is returned),
+so there is always a height at which it succeeds, and $h(s)\le h_1\le H$.
+
+The number of uses of $\mathrm{Fill}$ is one at the beginning,
+$\max\{0,\lceil\log_2((H-h_0)/1\,\mathrm{pt})\rceil\}$ in the bisection (the width of the
+interval is halved each time), and at most five in the re-examination.
+\end{shoumei}
+
+\begin{stmt}{Remark}\label{rem:minh}
+$h(s)$ is not necessarily the smallest $h$ at which $\mathrm{Fill}(s,h)$ succeeds. Since
+success is not monotone, a height at which it succeeds may remain in an interval that the
+bisection discarded (below a midpoint at which it failed). All that follows from
+Lemma~\ref{lem:minh} is that it succeeds at $h(s)$ and that it fails at those re-examined
+heights that are lower than $h(s)$.
+\end{stmt}
+
+In the upper part of Figure~\ref{fig:formal-minh}, the interval $[h_0,H]$ is narrowed by
+bisection. The numbers show the order of examination (up to the third), $\circ$ is a success
+of $\mathrm{Fill}$ and $\times$ a failure, and the thick line is the range in which it
+succeeds. The upper end when the width has become 1pt is $h_1$. Since success is not
+necessarily monotone, every 1pt from 4pt below $h_1$ is examined as in the lower part of
+the figure, and the first height at which it succeeds is taken as $h(s)$.
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm]
+    %% bisection
+    \node[lab,left] at (-6,30) {bisection};
+    \draw (0,30) -- (120,30);
+    \draw[line width=3pt,black!45] (82,30) -- (120,30);
+    \draw (0,28) -- (0,32) node[lab,above] {$h_0$};
+    \draw (120,28) -- (120,32) node[lab,above] {$H$};
+    \foreach \x/\n/\m in {60/1/$\times$,90/2/$\circ$,75/3/$\times$}
+      {\draw (\x,28.5) -- (\x,31.5);
+       \node[lab,above] at (\x,32) {\m};
+       \node[lab,above] at (\x,36) {\n};}
+    \draw (82,27) -- (82,33) node[lab,above] {$h_1$};
+    \node[lab,below] at (30,28) {fails};
+    \node[lab,below] at (104,28) {succeeds};
+    %% re-examination from below
+    \draw[densely dotted] (82,26.5) -- (16,12) (82,26.5) -- (84,12);
+    \node[lab,left,align=right] at (-6,6) {re-examination\\from below};
+    \draw (10,6) -- (90,6);
+    \foreach \x/\t/\m in {20/{$h_1-4$}/$\times$,35/{$h_1-3$}/$\circ$,50/{$h_1-2$}/$\times$,65/{$h_1-1$}/$\times$,80/{$h_1$}/$\circ$}
+      {\draw (\x,4.5) -- (\x,7.5);
+       \node[lab,above] at (\x,8) {\m};
+       \node[lab,below] at (\x,4) {\t};}
+    \node[lab,right] at (91,6) {(pt)};
+    \draw[->] (35,-7) -- (35,-1.5);
+    \node[lab,below] at (35,-7) {$h(s)$: the first height at which it succeeds};
+  \end{tikzpicture}
+  \caption{Searching for the minimum height for each assignment (Lemma~\ref{lem:minh})}
+  \label{fig:formal-minh}
+\end{figure}
+
+\begin{stmt}[construction of a balanced layout]{Proposition}\label{prop:main}
+The following procedure stops after finitely many uses of $\mathrm{Fill}$, and either
+returns a layout $(k,s)$ and a bottom $\beta$ or answers ``cannot be balanced''. For the
+returned layout and $\beta$ the following hold.
+\begin{enumerate}
+  \item[(i)\hspace{.5\zw}] For some $h\le H$, the layout satisfies (P1) to (P3).
+  \item[(ii)\hspace{.5\zw}] The visible bottom of every column can be made at most $\beta$
+    within the shrinkability of the glue around floats. In particular, the condition
+    corresponding to condition 2 of Definition~\ref{def:even} ($v_L\le\beta$) holds.
+\end{enumerate}
+Condition 1 of Definition~\ref{def:even} (that the columns before the last can be brought to
+$\beta$) is shown under conditions in Proposition~\ref{prop:even}. The rest of (P4) and (P5)
+are not claimed (Remark~\ref{rem:noproof}).
+\end{stmt}
+\begin{tejun}
+\begin{enumerate}
+  \item \kyocho{List the candidates}. Enumerate the assignments in $S$. When there are more
+    than 64, restrict them to the candidates that do not move the floats placed by \LaTeX{}
+    ($s(j)=o_j$) and move only the deferred floats. Candidates in which floats spanning
+    some of the columns overlap in the same column at the same position are
+    excluded.{\widowpenalty=10000\par}
+  \item \kyocho{Find the heights}. For each candidate $s$, find $h(s)$ by
+    Lemma~\ref{lem:minh}.
+  \item \kyocho{Choose a candidate}. Look at the candidates in order, and replace the best
+    so far, $(s^*,h^*)$, by the following rules. When $\mu(s)<\mu(s^*)$, replace it if
+    $h(s)<h^*+b$ (if fewer floats are moved, a difference in height of less than one line
+    is tolerated). When $\mu(s)=\mu(s^*)$, replace it if $h(s)<h^*$. When
+    $\mu(s)>\mu(s^*)$, replace it only if $h(s)\le h^*-b$ (floats are moved further only
+    when the result is lower by one line or more). The comparisons of heights are given a
+    margin of half the step (1pt) by which heights are examined. If no candidate fits, go
+    to step 6.
+  \item \kyocho{Repair a misaligned division}. Measure $v_1,\dots,v_N$ of the layout of
+    $\mathrm{Fill}(s^*,h^*)$. If any of the following holds, the division is regarded as
+    misaligned (Figure~\ref{fig:formal-misaligned}).
+    \begin{enumerate}
+      \item $v_N>\max_{i<N}v_i$ (the rightmost column is higher than every other column).
+      \item In a column before the last that has content after it, $v_i<\beta_T-b/2$ (a
+        column before the last is clearly short). Here $\beta_T$ is the maximum of the
+        visible bottoms of the text-only columns.
+      \item There is a column with $v_i>\beta_T$ even when the glue around floats is shrunk.
+    \end{enumerate}
+    If the division is misaligned, raise $h$ from $h^*$ by 1pt at a time and redo
+    $\mathrm{Fill}(s^*,h)$, and adopt the first $h$ at which the division is no longer
+    misaligned. If none is found up to $H$, keep the original layout.
+  \item \kyocho{Build the columns}. Let $\beta=\max_i v_i$. If there is a text-only column
+    and the other columns can be brought to $\beta_T$ by shrinking glue, let
+    $\beta=\beta_T$ (the text-only columns are the reference). Stack each column in the
+    order top floats, main text, bottom floats, footnotes, and build it into a box of height
+    $\beta-e_i$ ($e_i$ of Definition~\ref{def:bottom}). Infinitely stretchable glue is
+    inserted at the following places.
+    \begin{enumerate}
+      \item A column with column footnotes: after the main text (before the bottom floats,
+        if any). The footnotes and the bottom floats are attached to the bottom of the box.
+      \item A column with a bottom float in which the total stretchability of the glue of
+        the column is less than the shortfall $\beta-v_i$: between the main text and the
+        bottom float (the float is attached to the bottom of the box).
+      \item Column $L$, and a column before the last whose next column has content, when
+        the shortfall $\beta-v_i$ exceeds half a line ($b/2$): at the end of the main text
+        (the bottom is left empty without moving the lines).
+    \end{enumerate}
+    The other glue is stretched or shrunk by \TeX{} to fit the height of the box. Return the
+    layout and $\beta$ (the implementation uses $\beta$ as the height of the balanced
+    column set).
+  \item \kyocho{Relax}. When no candidate fits, relax one condition and start again from
+    step 1. The first time, the footnote stack is not rounded up to a multiple of $b$
+    (Definition~\ref{def:used}). The second time, \opt{floatgrid} is also given up. If
+    nothing fits even then, answer ``cannot be balanced''. The \TeX{} side outputs the
+    layout $(k^0,s^0)$ of \LaTeX{} as it is and gives a warning.
+\end{enumerate}
+\end{tejun}
+%% Tuning: Figure 12 is placed after the procedure so that it appears near step 4, where it
+%% is first referred to
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% (a)
+    \begin{scope}
+      \foreach \i in {0,...,4} {\fill[txt] (0,30-3*\i) rectangle (8,28.2-3*\i);
+        \fill[txt] (10,30-3*\i) rectangle (18,28.2-3*\i);}
+      \foreach \i in {0,...,6} \fill[txt] (20,30-3*\i) rectangle (28,28.2-3*\i);
+      \draw[densely dashed] (-2,15.6) -- (30,15.6);
+      \node[lab,below,align=center] at (14,7) {(a) the rightmost\\column is higher\\than any other};
+    \end{scope}
+    %% (b)
+    \begin{scope}[xshift=32.4mm]
+      \foreach \i in {0,...,6} \fill[txt] (0,30-3*\i) rectangle (8,28.2-3*\i);
+      \foreach \i in {0,...,4} \fill[txt] (10,30-3*\i) rectangle (18,28.2-3*\i);
+      \foreach \i in {0,...,5} \fill[txt] (20,30-3*\i) rectangle (28,28.2-3*\i);
+      \draw[densely dashed] (-2,9.6) -- (30,9.6);
+      \draw[|-|] (14,15.6) -- (14,9.6);
+      \node[lab,below,align=center] at (14,7) {(b) a middle column\\is short by half\\a line or more};
+    \end{scope}
+    %% (c)
+    \begin{scope}[xshift=64.8mm]
+      \foreach \i in {0,...,6} \fill[txt] (0,30-3*\i) rectangle (8,28.2-3*\i);
+      \fill[fl] (10,22) rectangle (18,30);
+      \foreach \i in {0,...,4} \fill[txt] (10,20.5-3*\i) rectangle (18,18.7-3*\i);
+      \foreach \i in {0,...,5} \fill[txt] (20,30-3*\i) rectangle (28,28.2-3*\i);
+      \draw[densely dashed] (-2,9.6) -- (30,9.6);
+      \node[lab,below,align=center] at (14,7) {(c) exceeds $\beta_T$\\even when shrunk};
+    \end{scope}
+    \draw[->] (106,17) -- (124,17);
+    \node[lab,align=center,anchor=south] at (115,20) {raise $h$\\by 1pt and\\divide again};
+    %% a division that passes
+    \begin{scope}[xshift=115.2mm]
+      \foreach \i in {0,...,6} {\fill[txt] (0,30-3*\i) rectangle (8,28.2-3*\i);
+        \fill[txt] (10,30-3*\i) rectangle (18,28.2-3*\i);}
+      \foreach \i in {0,...,4} \fill[txt] (20,30-3*\i) rectangle (28,28.2-3*\i);
+      \draw[densely dashed] (-2,9.6) -- (30,9.6);
+      \node[lab,below,align=center] at (14,7) {a division that\\passes the test};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Misaligned divisions (step 4 of the procedure of Proposition~\ref{prop:main})}
+  \label{fig:formal-misaligned}
+\end{figure}
+\begin{multicols}{2}
+\begin{shoumei}
+\kyocho{Termination}. There are at most 257 candidates in step 1. Step 2 ends, for each
+candidate, with the number of uses of $\mathrm{Fill}$ given in Lemma~\ref{lem:minh}. Step 4
+only raises $h$ by 1pt at a time up to $H$, so it ends with at most $(H-h^*)/1\,\mathrm{pt}$
+uses of $\mathrm{Fill}$. Steps 3 and 5 do not use $\mathrm{Fill}$. Step 6 returns to step 1
+at most twice, so the whole ends in at most three rounds. $\mathrm{Fill}$ itself stops after
+at most $10(N-1)$ uses of \cs{vsplit}, by Lemma~\ref{lem:fill}.
+
+\kyocho{(i)}. A layout is returned only when a candidate has been chosen in step 3. The
+layout returned then is either the one returned by $\mathrm{Fill}(s^*,h^*)$ or the one
+returned by $\mathrm{Fill}(s^*,h)$ ($h^*<h\le H$) in step 4. $h^*=h(s^*)\le H$ by
+Lemma~\ref{lem:minh}. Step 5 changes neither the breaks nor the assignment. Hence, by
+Lemma~\ref{lem:fill}, the layout satisfies (P1) to (P3) for that $h$. After the conditions
+have been relaxed in step 6, the same holds for the required height defined with the
+relaxed $G_i$.
+
+\kyocho{(ii)}. When $\beta=\max_i v_i$ is taken in step 5, $v_i\le\beta$ in all columns.
+$\beta=\beta_T$ is taken only when, in all columns, $v_i$ minus the shrinkability of the
+glue around floats is at most $\beta_T$. In either case the claim holds.
+\end{shoumei}
+\end{multicols}
+
+\evenendsetup{blockmin=8\baselineskip}
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}
+\komidashi{Steps and requirements}
+We note which requirement each step of the procedure of Proposition~\ref{prop:main} is for.
+\begin{itemize}
+  \item Steps 1 to 3 are the compromise between the white space (M7) and the consistency
+    (M8). The assignment that gives the lowest height is sought, but floats are moved
+    further only when the result is lower by one line or more.
+  \item Step 4 is the compromise between the balance (M5) and the alignment (M6). When the
+    division at the lowest height is not even, the space between lines is not stretched;
+    the height is raised and the text divided again. The white space (M7) gives way, and
+    the positions of the lines are kept.
+  \item Step 5 determines, within the alignment (M6) and the white space (M7), where space
+    is inserted. The bottom is decided with the text-only columns as the reference, and
+    the stretching and shrinking is left to the glue around floats. The three places where
+    infinitely stretchable glue is inserted are the boundary between the main text and the
+    footnotes, the boundary between the main text and a float, and the end of the main
+    text; none is between lines.
+  \item Step 6 determines the order of giving way when nothing fits. First the rounding up
+    of the height of the footnotes is given up, then the alignment of the lines before and
+    after floats. A part of the alignment (M6) gives way in order to keep the text area
+    (M2).
+\end{itemize}
+\end{evenendmulticols}
+\evenendsetup{blockmin=2\baselineskip}
+
+\begin{stmt}[conditions for the columns to be even]{Proposition}\label{prop:even}
+For the layout and $\beta$ returned by the procedure of Proposition~\ref{prop:main}, the
+following hold.
+\begin{enumerate}
+  \item[(i)\hspace{.5\zw}] In a column with $v_i>\beta$, the glue shrinks in step 5 and the
+    visible bottom becomes $\beta$.
+  \item[(ii)\hspace{.5\zw}] In a column $i<L$ with $v_i<\beta$, the visible bottom becomes
+    $\beta$ in step 5 if the following three conditions are satisfied.
+    \begin{enumerate}
+      \item The shortfall is at most half a line: $\beta-v_i\le b/2$.
+      \item The list of the column ends with its last element (a line, a bottom float or
+        footnotes). That is, there is no glue after the last element.
+      \item The column ends with column footnotes or a bottom float; or the total
+        stretchability of the glue of the column is positive.
+    \end{enumerate}
+\end{enumerate}
+Therefore, if every column $i<L$ either satisfies the three conditions of (ii) or has
+$v_i\ge\beta$, conditions 1 and 2 of Definition~\ref{def:even} hold. With
+\opt{footnote=page} we also assume that no column reaches the footnote area of the page. A
+column that ends with \cs{columnbreak} does not satisfy (b), since \cs{vfil} remains after
+its last line.
+\end{stmt}
+\begin{multicols}{2}
+\begin{shoumei}
+When \TeX{} builds a box to a specified height, it distributes the difference between the
+natural height of the content and the specified height to the glue. When the natural height
+is smaller than the specified height, if there is infinitely stretchable glue, only that
+glue takes up the difference. If there is none, then as long as the total stretchability is
+positive, the whole difference is distributed in proportion to the finite stretchability.
+When the natural height is larger than the specified height, if the total shrinkability is
+at least the difference, the whole difference is distributed in proportion to the
+shrinkability. If the whole difference is distributed and the glue that takes it up is
+above the last element, the reference line of the last element comes to the bottom of the
+box.
+
+Step 5 builds column $i$ into a box of height $\beta-e_i$. If the reference line of the last
+element comes to the bottom of the box, the visible bottom is $(\beta-e_i)+e_i=\beta$. So we
+check, case by case, that the whole difference is distributed to the glue and that the last
+element moves.
+
+\kyocho{(i)}. There is a column with $v_i>\beta$ only when $\beta=\beta_T$ was taken in
+step 5 (if $\beta=\max_i v_i$, there is no such column). In this case step 5 has confirmed
+that, in all columns, $v_i$ minus the shrinkability of the glue around floats is at most
+$\beta_T$. The shrinkability of the glue around floats is at most the total shrinkability
+of the glue of the column. Hence the total shrinkability is at least the difference
+$v_i-\beta$, and the whole difference is distributed.
+
+\kyocho{(ii)}. By (a), the infinitely stretchable glue of item 3 of step 5 is not inserted.
+By (b), all the glue of the column is above the last element. We divide (c) into three
+cases.
+In a column that ends with column footnotes, the glue of item 1 of step 5 is infinitely
+stretchable, so the whole difference is distributed to the infinitely stretchable glue, and
+the footnotes go down to the bottom of the box.
+In a column that ends with a bottom float, if the total stretchability is less than the
+shortfall, the glue of item 2 of step 5 is inserted, the whole difference is likewise
+distributed, and the float goes down to the bottom of the box. If it is sufficient, the
+total stretchability is positive, so the whole difference is distributed.
+In a column that is neither, the total stretchability is positive, so the whole difference
+is distributed.
+In every case the glue that takes up the difference is above the last element, so the
+reference line of the last element comes to the bottom of the box.
+
+\kyocho{Conditions 1 and 2 of Definition~\ref{def:even}}. Condition 1 follows from (i),
+(ii) and the fact that there is no difference in a column with $v_i=\beta$. Condition 2
+follows from (ii) of Proposition~\ref{prop:main}.
+\end{shoumei}
+\end{multicols}
+
+\begin{multicols}{2}
+\begin{stmt}[what is not proved]{Remark}\label{rem:noproof}
+Propositions~\ref{prop:main} and~\ref{prop:even} do not claim the following properties. The
+procedure is designed to aim at them, but, as follows, they do not hold for some material.
+\begin{itemize}
+  \item \kyocho{That the columns before the last can be brought to $\beta$} (condition 1 of
+    Definition~\ref{def:even}). A column that lacks a condition of (ii) of
+    Proposition~\ref{prop:even} is not even. A column whose shortfall exceeds half a line,
+    and a text-only column without stretchable glue, are left empty at the bottom without
+    moving the lines. In a column in which \cs{vfil} remains after the last line (a column
+    that ends with \cs{columnbreak}), \cs{vfil} stretches and the bottom is left empty. If
+    the test of step 4 is passed and there is a text-only column, the bottom is $\beta_T$,
+    and the shortfall of a column before the last that has content after it (and contains
+    main text) is at most half a line. That is, (a) of (ii) of Proposition~\ref{prop:even}
+    holds. When there is no text-only column, this cannot be said. When the test is not
+    passed even with $h$ raised to $H$ in step 4, the original layout is built.
+  \item \kyocho{That text-only columns are not moved} (condition 3 of
+    Definition~\ref{def:even}). When $\beta=\beta_T$, the column taken as the reference
+    does not move. A shorter text-only column may be stretched if its glue has
+    stretchability.
+  \item \kyocho{That the height is the smallest} (P5). $h^*$ is chosen by the rules of
+    step 3 from the $h(s)$ of the candidates examined. Since $\mathrm{Fill}$ is greedy,
+    layouts that $\mathrm{Fill}$ does not produce are not examined. Neither are the
+    assignments excluded when there are more than 64 candidates. $h(s)$ itself is not
+    necessarily the minimum (Remark~\ref{rem:minh}). Moreover, the rules of step 3 prefer
+    a candidate that moves fewer floats when the difference is less than one line, so the
+    result is not necessarily the minimum even among the candidates examined. For example,
+    if $(\mu,h)$ comes in the order $(2,100\,\mathrm{pt})$, $(1,110\,\mathrm{pt})$,
+    $(0,120\,\mathrm{pt})$, the best is replaced twice and $120\,\mathrm{pt}$ is chosen
+    (when $b=12\,\mathrm{pt}$).
+  \item \kyocho{That a solution is found if there is one}. Even when there is a layout that
+    satisfies the conditions of Problem~\ref{prob:main}, the procedure may answer ``cannot
+    be balanced''.
+\end{itemize}
+These properties without proofs are checked by inspecting the typeset results in the tests
+described in the section of the manual on exhaustive random tests.
+\end{stmt}
+\end{multicols}
+
+Figure~\ref{fig:formal-misaligned} shows the misaligned divisions of step 4 of the procedure
+of Proposition~\ref{prop:main}. The dashed line is, in (a), the maximum of the visible
+bottoms of the columns before the rightmost, and in the others the maximum $\beta_T$ of the
+visible bottoms of the text-only columns. If any of (a) to (c) applies, $h$ is raised by 1pt
+at a time and $\mathrm{Fill}$ is redone, and the first layout to which none applies is
+adopted.
+
+
+\section{Application to other situations}\label{sec:formal-apply}
+
+Besides the last page, the same procedure is used in three situations. Using the same
+procedure in every situation is the consistency (M8). None of them is a new proposition;
+they are ways of using the procedure. What follows from the lemmas and propositions is
+noted at the end of each.
+
+\komidashi{Division: changing the column set in the middle of a page}
+Column sets with different numbers of columns can be stacked from the top of one page. The
+division between column sets is shown by making the bottom of the preceding column set even
+and putting a fixed space below it.
+When the column set is changed with \cs{evenendcolumns} and the like, the column set so far
+is built as follows (see the figure for changing the column set in the middle of a page in
+the section of the manual on how it works).
+\begin{enumerate}
+  \item Let $H$ be the remaining height of the page (the height minus the column sets
+    already stacked and the space after them). Deferred floats are added to $F$ with
+    $o_j=1$.
+  \item Apply the procedure of Proposition~\ref{prop:main} as it is to this $H$ and the
+    material, and obtain a layout and a bottom $\beta$.
+  \item Stack the column set obtained on the page. With $g$ the space between column sets,
+    let the height of a column of the next column set be $H'=H-\beta-g$.
+\end{enumerate}
+Proposition~\ref{prop:main} does not depend on how $H$ is determined, so (i) and (ii) of
+the proposition hold as they are for the layout obtained in 2. A deferred float can be put
+in any column with $s(j)\ge o_j=1$, so it is placed within this column
+set.{\widowpenalty=10000\par}
+
+\komidashi{Placement: column sets inside a box (nested column sets)}
+\par\nobreak\vspace{.25\baselineskip}
+\noindent\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\begin{multicols}{2}
+A box (\texttt{minipage}, a float, \pkg{tcolorbox} and so on) can be put in a column of the
+page, and the inside of that box can in turn be set in columns (the section of the manual
+on nested column sets). The inner column set is built on the spot without using the output
+routine and is made into one box.
+\begin{itemize}
+  \item For the outer column set, this box is one of the elements of the main text $T$. Its
+    height is fixed and it cannot be divided. What the elements of $T$ are does not matter
+    to the procedure of Proposition~\ref{prop:main}, so
+    Propositions~\ref{prop:main} and~\ref{prop:even} hold as they are for the outer column
+    set.
+  \item The inner column set is divided into columns and balanced not by the procedure of
+    Proposition~\ref{prop:main} but by the same method as \pkg{multicol}. No floats go into
+    the box, and footnotes are placed below the box as footnotes of the box, so neither the
+    assignment $s$ nor the placement of footnotes appears. The propositions of this
+    document do not cover the inner column set.
+  \item Nesting is at most two levels deep. Inside a column set in a box, a further column
+    set cannot be set (it is an error). The inner column set never calls the outer
+    procedure, so the proof that the procedure stops is unchanged by nesting.
+\end{itemize}
+\end{multicols}
+\vspace{.4\baselineskip}
+\end{minipage}}
+\par\addvspace{.75\baselineskip}
+
+\komidashi{Consistency: pages with \opt{footnote=page}}
+In a setting where footnotes are placed at the bottom of the text area, the position of the
+footnotes is made the same on every page.
+With \opt{footnote=page}, pages other than the last are also reset, in order to place the
+footnotes in the full width at the bottom of the text area. Here the columns are not
+balanced; the main text is filled from the first column (Figure~\ref{fig:formal-page}).
+\begin{enumerate}
+  \item Fix the assignment to $s^0$ (floats are not moved). With $\Psi$ the height of the
+    footnote area of the page, let $h=H-\Psi$.
+  \item Apply steps 1 to 4 of $\mathrm{Fill}(s^0,h)$ to the last column $N$ as well. Let $R$
+    be the main text that does not fit in column $N$.
+  \item The footnotes whose references are in $R$ are not needed on this page. Find the
+    height $\Psi'$ of the area for only the footnotes of the main text that is kept (other
+    than $R$). If $\Psi'<\Psi$, redo 2 with $h'=H-\Psi'$. Only when the footnote area of the
+    main text kept in the result of the redoing is at most $\Psi'$, replace $\Psi$ by
+    $\Psi'$ and the layout by the redone one. Otherwise finish with the original $\Psi$ and
+    layout.
+  \item Repeat 3 at most six times, until $\Psi'<\Psi$ no longer holds. Send $R$ back to
+    the next page together with its footnotes.
+\end{enumerate}
+The part of the proof of Lemma~\ref{lem:fill} that concerns the columns $i<N$ goes through
+as it is in this case, where \cs{vsplit} is also used for column $N$. Hence, for the main
+text kept on this page, (P1) and (P2) hold with the $h$ of the layout adopted. (P3) also
+holds, because in the layout adopted the height of the footnote area of the main text kept
+is always at most $\Psi$. The initial $\Psi$ is the height of the area of all the footnotes
+of the page, of which the footnotes of the main text kept are a part. After that, it is
+replaced only when this has been confirmed in 3. When the repetition is ended midway,
+$\Psi$ may remain larger than the height needed. In that case, there is merely some surplus
+left above the footnote area.
+
+
+On the left of Figure~\ref{fig:formal-page}, the columns are divided with the height $h$
+that excludes the footnote area $\Psi$ of the page. The footnote (the dark band) whose
+reference (\textdagger) is in the main text $R$ that does not fit is not needed on this
+page. On the right, that footnote has been removed, so $\Psi$ decreases, $h$ rises, and a
+part of $R$ fits on this page. This is repeated until the footnotes of the main text sent
+back no longer return.{\widowpenalty=10000\par}
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% the first time
+    \draw (0,0) rectangle (44,56);
+    \foreach \i in {0,...,9} {\fill[txt] (0,55-4*\i) rectangle (20,52.8-4*\i);
+      \fill[txt] (24,55-4*\i) rectangle (44,52.8-4*\i);}
+    \draw (0,13) -- (12,13);
+    \fill[txt] (0,9.4) rectangle (40,11);
+    \fill[txt] (0,6) rectangle (34,7.6);
+    \fill[fl] (0,2.6) rectangle (37,4.2);
+    \draw[<->] (-10,0) -- node[lab,left] {$H$} (-10,56);
+    \draw[|-|] (-3,56) -- node[lab,left] {$h$} (-3,15);
+    \draw[|-|] (-3,15) -- node[lab,left] {$\Psi$} (-3,0);
+    \foreach \i in {0,...,2} \fill[txt] (50,36-4*\i) rectangle (70,33.8-4*\i);
+    \node[lab] at (71.6,29.2) {\textdagger};
+    \node[lab,above] at (60,37) {$R$};
+    \draw[->] (60,25) -- (60,19);
+    \node[lab,below] at (60,19) {to the next page};
+    \node[lab,right] at (45,3.4) {footnote of $R$};
+    \node[lab,below,align=center] at (22,-1) {divide with $h=H-\Psi$ and send back\\the main text $R$ that does not fit};
+    \draw[->] (72,46) -- (84,46);
+    %% the second time
+    \begin{scope}[xshift=84.6mm]
+      \draw (0,0) rectangle (44,56);
+      \foreach \i in {0,...,10} \fill[txt] (0,55-4*\i) rectangle (20,52.8-4*\i);
+      \foreach \i in {0,...,10} \fill[txt] (24,55-4*\i) rectangle (44,52.8-4*\i);
+      \draw (0,9.6) -- (12,9.6);
+      \fill[txt] (0,6) rectangle (40,7.6);
+      \fill[txt] (0,2.6) rectangle (34,4.2);
+      \draw[|-|] (-3,56) -- node[lab,left] {$h$} (-3,11.5);
+      \draw[|-|] (-3,11.5) -- node[lab,left] {$\Psi$} (-3,0);
+      \fill[txt] (48,30) rectangle (58,27.8);
+      \node[lab] at (59.6,29.2) {\textdagger};
+      \node[lab,above] at (53,31) {$R$};
+      \node[lab,below,align=center] at (22,-1) {recompute $\Psi$ without the footnote of $R$,\\raise $h$ and divide again};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Resetting a page with \opt{footnote=page}}
+  \label{fig:formal-page}
+\end{figure}
+
+\begin{stmt}[correspondence with the implementation]{Remark}
+The procedures of this document correspond to the following functions inside
+\texttt{balance} of \texttt{evenend.lua}. $\mathrm{Fill}$ is \texttt{fill\_once}
+(\texttt{fill} when the footnotes of floats spanning some of the columns are allowed for),
+Lemma~\ref{lem:minh} is \texttt{min\_h}, the enumeration of assignments is \texttt{enum},
+the visible bottom is \texttt{measure}, and the test for a misaligned division is
+\texttt{misaligned}. The column set inside a box (\texttt{boxbalance}) is the same procedure
+in the case without floats and footnotes ($F=\Phi=\emptyset$).
+\end{stmt}
+
+%% Avoid a heading left alone at the bottom of a page
+\evenendsetup{blockmin=10\baselineskip}
+\begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}[\section{What can be said for each requirement}\label{sec:f-summary}%
+For each of the requirements of Section~\ref{sec:f-req}, we summarize what can and cannot be
+said of the layout returned by the procedure.]
+
+\komidashi{Structure (M1)}
+The procedure does not change $N$, $b$ and $\tau$. The column width and the column gap do not
+appear in the procedure. The positions of the lines are discussed under alignment (M6).
+
+\komidashi{Text area (M2)}
+Holds. The returned layout fits in some $h\le H$ ((P1) of Lemma~\ref{lem:fill}, (i) of
+Proposition~\ref{prop:main}). When no layout that fits is found, the procedure returns no
+layout and the layout of \LaTeX{} is kept. After the conditions have been relaxed in step 6,
+however, the claim is about the relaxed required height.
+
+\komidashi{Reading order (M3)}
+Holds. The main text is only divided at breaks; apart from discardable elements nothing is
+lost and the order does not change. The assignment of floats is always an element of $S$
+((P2) of Lemma~\ref{lem:fill}).
+
+\komidashi{Placement (M4)}
+The place of footnotes holds, by (P3) of Lemma~\ref{lem:fill}. Also when footnotes are
+placed in the full width at the bottom of the text area, the footnotes of the main text
+kept fit in the area at the bottom of the text area (Section~\ref{sec:formal-apply}). The
+place of floats is determined by the stacking order of step 5. That a bottom float reaches
+the bottom of the column depends on the conditions given under balance.
+
+\komidashi{Balance (M5)}
+Holds only by half. Every column can be kept from going below the bottom $\beta$ ((ii) of
+Proposition~\ref{prop:main}). In particular, the last column is no higher than $\beta$.
+That the columns before the last reach $\beta$ holds under conditions
+(Proposition~\ref{prop:even}): the shortfall is at most half a line, the column ends with
+its last element, and there is a place that can be stretched. A column that lacks a
+condition is left empty at the bottom (Remark~\ref{rem:noproof}).
+
+\komidashi{Alignment (M6)}
+That the bottom is measured by the visible bottom is by Definition~\ref{def:bottom}. That
+text-only columns are not moved holds for the column taken as the reference. A shorter
+text-only column may be stretched if its glue has stretchability, and then its lines move
+off the line grid (Remark~\ref{rem:noproof}).
+
+\komidashi{White space (M7)}
+The places where space is inserted are as determined by step 5. That the height of the
+column set is the smallest is not proved. Layouts that the greedy split does not produce are
+not examined, and the procedure that searches for the height does not necessarily return
+the minimum (Remarks~\ref{rem:minh} and~\ref{rem:noproof}).
+
+\komidashi{Consistency (M8)}
+The amount by which floats are moved is restrained by the rules of step 3. They are moved
+further only when the column set becomes lower by one line or more. However, since the
+rules look at the candidates in order and replace the best, it is not claimed that the
+amount of movement is the smallest. That the same procedure is used in every situation is
+as in Section~\ref{sec:formal-apply}.
+
+\komidashi{Summary}
+The text area, the reading order and the place of footnotes always hold whenever the
+procedure returns a layout. As for the balance, not going below always holds, and reaching
+holds under conditions. The alignment and the white space are aimed at by the design of the
+procedure, but do not hold for some material. The properties without proofs are checked by
+inspecting the typeset results in the tests of the section of the manual on exhaustive
+random tests. This order is also the order in which the requirements are kept
+when they conflict.
+\end{evenendmulticols}
+\evenendsetup{blockmin=2\baselineskip}
+
+The following three sections describe the connection between the formalization and the
+implementation: the correspondence between the symbols and the concepts of \TeX{}
+(Section~\ref{sec:formal-tex}), the checking of the proofs with Lean
+(Section~\ref{sec:lean}), and the comparison of the model with the implementation
+(Section~\ref{sec:model-check}).
+
+%% Tuning: Figure 14 is placed before the heading of Section 9 so that it goes to the top of
+%% the page of Section 9
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
+      txt/.style={fill=black!18},fl/.style={fill=black!45}]
+    %% the main vertical list
+    \node[lab,above] at (43,62) {main vertical list};
+    \fill[txt] (30,60) rectangle (56,57.8);
+    \node[lab,left] at (28,58.9) {line};
+    \fill[txt] (30,54) rectangle (56,51.8);
+    \node[lab] at (57.6,52.6) {\textdagger};
+    \node[lab,left] at (28,52.9) {line with a footnote reference};
+    \fill (30,46.2) rectangle (31.6,47.8);
+    \node[lab,left] at (28,47) {marker (whatsit)};
+    \draw (30,37) rectangle (56,42);
+    \fill[txt] (31.5,40.4) rectangle (54.5,39.2);
+    \fill[txt] (31.5,38.8) rectangle (46,37.6);
+    \node[lab,left] at (28,39.5) {\cs{insert} (footnote)};
+    \draw[densely dashed,thick] (30,33) -- (56,33);
+    \node[lab,left] at (28,33) {\cs{mark}};
+    \fill[txt] (30,29) rectangle (56,26.8);
+    \node[lab,left] at (28,27.9) {line};
+    \draw[densely dotted] (24,22.5) -- (60,22.5);
+    \node[lab,left] at (24,22.5) {page break};
+    \fill[fl] (30,18.5) rectangle (56,17.5);
+    \node[lab,left] at (28,18) {penalty};
+    \draw[densely dotted] (30,14) rectangle (56,11);
+    \node[lab,left] at (28,12.5) {glue};
+    \fill[txt] (30,8) rectangle (56,5.8);
+    \node[lab,left] at (28,6.9) {following line};
+    %% what is passed to the output routine
+    \draw[->] (60,50) -- node[lab,above] {page builder} (82,50);
+    \draw[->] (58,39.5) -- (82,25);
+    \draw[->] (60,12) -- (82,8);
+    \draw (84,36) rectangle (110,62);
+    \node[lab,above] at (97,62) {\cs{box}255};
+    \fill[txt] (86,60) rectangle (108,57.8);
+    \fill[txt] (86,55) rectangle (108,52.8);
+    \fill (86,48.2) rectangle (87.6,49.8);
+    \draw[densely dashed,thick] (86,45) -- (108,45);
+    \fill[txt] (86,42) rectangle (108,39.8);
+    \node[lab,right,align=left] at (112,49) {one column of the main text $T$\\the marker gives $a(\varphi)$\\marks also remain};
+    \draw (84,20) rectangle (110,29);
+    \node[lab,above] at (97,29) {\cs{box}\cs{footins}};
+    \fill[txt] (86,26.4) rectangle (108,25.2);
+    \fill[txt] (86,23.8) rectangle (100,22.6);
+    \node[lab,right,align=left] at (112,24.5) {footnotes $\Phi$\\the attribute gives the number};
+    \draw[densely dashed] (84,2) rectangle (110,14);
+    \node[lab,above] at (97,14) {recent contributions};
+    \fill[fl] (86,12) rectangle (108,11);
+    \draw[densely dotted] (86,9.5) rectangle (108,7.5);
+    \fill[txt] (86,6) rectangle (108,3.8);
+    \node[lab,right,align=left] at (112,8) {the discardable elements\\at the head are copied\\and joined to $T$};
+  \end{tikzpicture}
+  \caption{Correspondence between the concepts of \TeX{} and the material}
+  \label{fig:formal-tex}
+\end{figure}
+
+%% Tuning: if two lines of text fit after the heading, the columns start on that page (with a
+%% larger value, when the rest after the heading is not enough, the heading alone is left at
+%% the bottom of the page)
+\premulticols=2\baselineskip
+\begin{multicols}{2}[\section{Correspondence with the concepts of \TeX{}}\label{sec:formal-tex}]
+We summarize which concepts of \TeX{} the symbols of this document correspond to. In the
+columns of \LaTeX{}, the page builder of \TeX{} calls the output routine (\cs{output}) for
+each column. The page builder puts the part of the main vertical list up to the page break
+into \cs{box}255, and moves the inserts (\cs{insert}) in it to the boxes of their classes
+(\cs{box}\cs{footins} for footnotes). What follows the page break remains in the list of
+recent contributions (Figure~\ref{fig:formal-tex}).
+
+The material $M=(T,F,\Phi)$ is made from these three. The main text $T$ is the contents of
+\cs{box}255 of the columns, together with copies of the discardable elements at the head of
+the recent contributions, joined in the order of the columns. The footnotes $\Phi$ are the
+contents of \cs{box}\cs{footins} of the columns. Only the floats $F$ are not a concept of
+\TeX{}; \LaTeX{} holds them in box registers and lists.
+
+Since inserts are taken out of \cs{box}255, which line of the main text a footnote was in
+(the reference $a(\varphi)$) is not kept on the \TeX{} side. evenend therefore replaces
+\cs{@footnotetext}, numbers each footnote, puts a marker\footnote{A whatsit;
+\texttt{user\_defined} of \LuaTeX{} is used.} immediately after the line with the reference
+by \cs{vadjust}, and attaches the same number to the content of the footnote as an
+attribute. The marker remains in \cs{box}255 and is divided into columns together with the
+main text, so the column that contains the marker is the column of that footnote. A mark
+(\cs{mark}) is also an element that remains in \cs{box}255, and goes into a column together
+with the main text.
+\end{multicols}
+\premulticols=50pt
+
+In Figure~\ref{fig:formal-tex}, the page builder puts the main vertical list up to the page
+break into \cs{box}255, moves the inserts to \cs{box}\cs{footins}, leaves the rest in the
+recent contributions, and calls the output routine. Markers and marks remain in
+\cs{box}255. evenend takes the content of \cs{box}255 as one column of the main text $T$ and
+the content of \cs{box}\cs{footins} as the footnotes $\Phi$, and learns the reference
+$a(\varphi)$ from the position of the marker. The penalty and the glue at the page break
+are copied before \TeX{} discards them at the head of the next column.
+
+
+The correspondence for each concept is shown below. Each item gives, in this order, the
+concept of \TeX{}, the symbol of this document (to the right of the arrow) and how evenend
+treats it.
+
+%% Set in one column, since there are many command names
+\taiou{The output routine (\cs{output})}{where the procedure is carried out}
+  A column is taken in immediately before \cs{@makecol} of \LaTeX{}. To balance at the last
+  column of a page, \cs{@outputdblcol} is replaced.
+\taiou{\cs{box}255}{one column of the main text $T$}
+  A copy is taken, and those of all the columns are joined into one vertical list.
+\taiou{The discardable elements (glue, kerns, penalties) at the head of the recent contributions}{the glue discarded at a column break (Definition~\ref{def:material})}
+  Copied before \TeX{} discards them at the head of the next column. \TeX{} rewrites the
+  penalty at the page break to 10000, so it is restored to the original value from
+  \cs{outputpenalty}.
+\taiou{\cs{vsize} (\cs{@colht} in \LaTeX{})}{the height $H$ of a column}
+  Reduced by the stacked column sets and the full-width floats.
+\taiou{\cs{topskip}, \cs{splittopskip}}{$\tau$}
+  Before \cs{vsplit}, \cs{splittopskip} is made equal to \cs{topskip}. The first line of a
+  column split off also comes to the same position as the first line of a page.
+\taiou{\cs{baselineskip}}{$b$}
+  The step of the line grid $\tau+\ell b$.
+\taiou{The depth of a box, \cs{maxdepth}, \cs{splitmaxdepth}}{$d$ and the visible bottom $v_i$}
+  \cs{splitmaxdepth} is made equal to \cs{maxdepth}. The depth of the last box of a column
+  is not counted in the height of the column, up to \cs{maxdepth}.
+\taiou{Positions where a page can be broken (penalties, glue after a box, kerns)}{candidates for the breaks $k_i$}
+  \cs{vsplit} chooses by the same rules as the page breaking of \TeX{}.
+\taiou{Penalties of $-10000$ or less (\cs{newpage}, \cs{columnbreak})}{forced column breaks}
+  The column is always broken there. If one remains in the last column $T_N$,
+  $\mathrm{Fill}$ fails.
+\taiou{\cs{vsplit}}{the splitting off in $\mathrm{Fill}$ (Lemma~\ref{lem:fill})}
+  Called from the Lua side by \texttt{tex.splitbox}. \TeX{} discards the discardable
+  elements at the head of what is split.
+\taiou{Inserts (\cs{insert}\cs{footins})}{a footnote $\varphi\in\Phi$}
+  In the output routine, those of the column have been collected in \cs{box}\cs{footins}.
+  Its content is separated into footnotes by the number in the attribute.
+\taiou{Markers (whatsits) and attributes}{the reference $a(\varphi)$}
+  Added by evenend, since the inserts of \TeX{} do not keep the position. The marker is put
+  immediately after the line with the reference by \cs{vadjust}.
+\taiou{\cs{count}\cs{footins}, \cs{skip}\cs{footins}, \cs{dimen}\cs{footins}}{the allowance for footnotes when \LaTeX{} sets the columns}
+  Not changed with \opt{footnote=column}. With \opt{footnote=page}, full-width footnotes
+  reduce the height of all the columns, so the allowance is multiplied by the number of
+  columns (\cs{count}\cs{footins}; \cs{skip}\cs{footins} only for the first footnote of a
+  page).
+\taiou{The inserts of the main text $R$ sent back}{the footnotes of $R$ in Section~\ref{sec:formal-apply}}
+  The footnotes of $R$ are made into \cs{insert} again and attached immediately after the
+  markers, and $R$ is returned to the recent contributions by \cs{unvbox}. The page builder
+  handles it once more as material of the next page.
+\taiou{Marks (\cs{mark})}{an element of $T$ (of height 0)}
+  They go into columns together with the main text. When a page is output, they are
+  collected from the main text of the page in reading order, and the information for the
+  running heads is updated in the same way as in one column.
+\taiou{\cs{firstmark}, \cs{botmark}, \cs{topmark}}{---}
+  In versions of \LaTeX{} before 2025-06-01, they are made by splitting the collected marks
+  with \cs{vsplit} (using \cs{splitfirstmark} and \cs{splitbotmark}).
+\taiou{\cs{vadjust}}{an element immediately after a line}
+  Used for the markers of footnotes and for the penalty of \cs{columnbreak} in the middle of
+  a paragraph.
+\taiou{Whatsits (\cs{special}, \cs{write} and so on)}{an element of $T$ (of height 0)}
+  They go into columns together with the main text and keep their positions. At the end of
+  a column they are skipped when the visible bottom is measured.
+\taiou{Floats}{$F$}
+  Not inserts of \TeX{}. \LaTeX{} puts them in box registers and holds them in lists
+  (\cs{@toplist}, \cs{@botlist}, \cs{@deferlist}, \cs{@dbltoplist}). evenend takes copies of
+  the boxes from the lists when it takes in a column.
+\par
+
+%% From here to the end the text is set in one column, since there are many file names and Lean names
+\section{Checking with Lean}\label{sec:lean}
+
+A part of the examples, lemmas and propositions of this document has been rewritten in the
+proof assistant Lean~4, and the proofs have been confirmed to go through. The Lean files
+are in \texttt{lean/} of the repository (\url{https://github.com/yuw/texmf-evenend}).
+\texttt{lean/check.sh} checks all of them together.
+
+What is checked with Lean is that the procedure written in this document (the model) has
+the properties written here. That the model agrees with the behaviour of
+\texttt{evenend.lua} and \TeX{} cannot be checked by the Lean proofs. That is the role of
+the tests described in the section of the manual on exhaustive random tests
+and of the comparison described in Section~\ref{sec:model-check}.
+
+Some symbols differ from those of this document. The assignment $s$ is written
+\texttt{σ} in the Lean files (its type is \texttt{S}, which corresponds to $S$ of this
+document). The sequence of the heights $|F_i|$ of the floats of the columns is written
+\texttt{As}.
+
+The correspondence between the statements and the Lean theorems is shown below. Each item
+gives, in this order, the statement of this document, the Lean file and theorems (to the
+right of the arrow) and how it is treated in the model.
+
+\taiou{Examples~\ref{ex:frame} to~\ref{ex:even}}{\texttt{Example.lean}}
+  The numerical values of the examples (required heights, visible bottoms, the balanced
+  and the unbalanced layout) are computed according to the definitions and checked.
+\taiou{Lemma~\ref{lem:minh}}{\texttt{MinH.lean}: \texttt{bisect\_ok}, \texttt{bisect\_steps}, \texttt{scan\_ok}, \texttt{minH\_spec}, \texttt{minH\_isSome}}
+  The success of $\mathrm{Fill}$ is an arbitrary predicate (not assumed monotone). The
+  number of steps of the bisection is shown in the form: if the width of the interval is at
+  most $2^k$, at most $k$ steps.
+\taiou{Remark~\ref{rem:minh}}{the last \texttt{example} of \texttt{MinH.lean}}
+  When it succeeds ``at 3 and at 50 or more'', the procedure returns 50. An example that is
+  not the minimum.
+\taiou{Lemma~\ref{lem:fill} (termination, (P1), (P2))}{\texttt{Fill.lean}: \texttt{fillCol\_spec}, \texttt{fill\_spec}}
+  \cs{vsplit} is an arbitrary function that ``divides the main text into a front and a back
+  part and, apart from discardable elements, neither changes the order nor loses
+  anything''. When the main texts of the columns are joined in order, the result is, apart
+  from discardable elements, the same sequence as the original main text. That the split is
+  at most the height $c$ is not assumed (it is not needed, since the height is checked
+  after the split).
+\taiou{(P3) of Lemma~\ref{lem:fill}}{\texttt{Fill.lean}: \texttt{fill\_notes}, \texttt{page\_region}}
+  \opt{footnote=column}: every footnote is placed in the column that contains its
+  reference, exactly once, in reading order. \opt{footnote=page}: a column that fits does
+  not reach the footnote area of the page.
+\taiou{Definition~\ref{def:bottom}}{\texttt{Bottom.lean}: \texttt{foot\_fits}, \texttt{foot\_first}, \texttt{foot\_grid}}
+  The visible bottom is defined for each way a column ends. The position at which column
+  footnotes are put is the first position of the line grid at which the footnotes fit.
+\taiou{Definitions~\ref{def:used} and~\ref{def:bottom}}{\texttt{Layout.lean}: \texttt{lastBaseline\_regular}, \texttt{v\_eq\_used}}
+  The height of the main text is derived from the rule by which \TeX{} stacks lines with
+  \cs{topskip} and \cs{baselineskip}. If the height of a line is at most $\tau$ and the sum
+  of its height and depth is at most $b$, the height of $n$ lines of the main text is
+  $\tau+(n-1)b$. In a column that ends with the main text or with column footnotes, the
+  visible bottom is the required height plus $d$.
+\taiou{Step 1 of Proposition~\ref{prop:main}}{\texttt{Enum.lean}: \texttt{mem\_enumFrom}, \texttt{mem\_enumG}, \texttt{candidates\_valid}, \texttt{candidates\_length}, \texttt{self\_valid}}
+  The enumeration lists all the assignments that satisfy the conditions of
+  Definition~\ref{def:layout}, and only those. Floats spanning some of the columns are not
+  moved. The candidates narrowed down when there are more than 64 also satisfy the
+  conditions. There are at most 257 candidates. The assignment $s^0$ of \LaTeX{} is always
+  in the enumeration.
+\taiou{The test in step 1 of Proposition~\ref{prop:main}}{\texttt{Span.lean}: \texttt{spanOk\_iff}, \texttt{spanOk\_right}}
+  The test that places the floats spanning some of the columns in order and checks for
+  overlaps column by column is defined. The test is passed if and only if no float goes
+  beyond column $N$ and any two that cover the same column at the same position (both top
+  or both bottom) span the same number of columns from the same column.
+\taiou{Step 3 of Proposition~\ref{prop:main}}{\texttt{Select.lean}: \texttt{select\_mem}, \texttt{select\_isSome}}
+  What is chosen is one of the candidates, and if there is a candidate one is always
+  chosen. The last \texttt{example} is the example of ``not necessarily the minimum even
+  among the candidates examined'' of Remark~\ref{rem:noproof}.
+\taiou{Step 4 of Proposition~\ref{prop:main}}{\texttt{Select.lean}: \texttt{raise\_spec}, \texttt{step4\_spec}}
+  ``$\mathrm{Fill}$ succeeds and the division is not misaligned'' is an arbitrary
+  predicate. The result is either the original $h^*$ or a height that is higher than $h^*$,
+  at most $H$, and satisfies the predicate.
+\taiou{The test in step 4 of Proposition~\ref{prop:main}}{\texttt{Misaligned.lean}: \texttt{last\_le}, \texttt{shrinks\_to}, \texttt{deficit\_le}}
+  The tests (a) to (c) are defined. If the test is passed, the rightmost column is not
+  higher than the other columns. If there is a text-only column, every column can be shrunk
+  to fit in $\beta_T$, and the shortfall of a column before the last is at most half a line.
+\taiou{Step 6 of Proposition~\ref{prop:main}}{\texttt{Select.lean}: \texttt{relax\_spec}, \texttt{relax\_none}}
+  The result is the result of one of the three attempts. ``Cannot be balanced'' only when
+  all three fail.
+\taiou{The whole procedure of Proposition~\ref{prop:main} and (i)}{\texttt{Balance.lean}: \texttt{balance\_spec}, \texttt{balance\_isSome}, \texttt{procedure\_spec}, \texttt{procedure\_none}}
+  Steps 1 to 6 are joined into one function. The layout returned is the result of
+  $\mathrm{Fill}$ with the $s$ of one of the candidates and some $h\le H$. The answer is
+  ``cannot be balanced'' only when, with every relaxation, no candidate fits in $H$.
+\taiou{(i) of Proposition~\ref{prop:main}}{\texttt{Whole.lean}: \texttt{whole\_spec}, \texttt{whole\_none}}
+  The procedure of \texttt{Fill.lean} is substituted for $\mathrm{Fill}$ in the whole
+  procedure. The layout returned satisfies (P1) to (P3) for the required height under some
+  relaxation. The only assumption is the property of \cs{vsplit}.
+\taiou{Step 5 of Proposition~\ref{prop:main}}{\texttt{Column.lean}: \texttt{build\_fil}, \texttt{build\_plain}, \texttt{chooseA\_foot}, \texttt{choose\_none}}
+  The list of a column is made from the top floats, the main text, the bottom floats and
+  the footnotes, and the places where infinitely stretchable glue is inserted are decided.
+  In a column where it is inserted, the content is exactly the height of the box, the lines
+  of the main text do not move, and the bottom floats and the footnotes are attached to the
+  bottom of the box.
+\taiou{(ii) of Proposition~\ref{prop:main}}{\texttt{Beta.lean}: \texttt{le\_chooseBeta}}
+  A column is represented by the pair of its visible bottom and the shrinkability of the
+  glue around floats.
+\taiou{(i) of Proposition~\ref{prop:even}}{\texttt{Glue.lean}: \texttt{packed\_shrink}}
+  A vertical list is taken to be a sequence of boxes and glue (natural length, stretch,
+  shrink, whether infinitely stretchable), and the distribution by \TeX{} when it is built
+  to a specified height is defined. Lengths are rational numbers.
+\taiou{(ii) of Proposition~\ref{prop:even}}{\texttt{Glue.lean}: \texttt{attach\_bottom}, \texttt{stretch\_finite}, \texttt{ragged}}
+  The case where footnotes or a bottom float are attached to the bottom of the box with
+  \cs{vfil}, the case where finite stretch suffices, and the case where \cs{vfil} is
+  inserted at the end of the main text to leave the bottom empty (that the main text does
+  not move).
+\taiou{Links between the files}{\texttt{Link.lean}: \texttt{candidates\_span}, \texttt{column\_packed}, \texttt{fits\_lines}, \texttt{fill\_lines}}
+  The test for floats spanning some of the columns is substituted into the enumeration of
+  candidates, the bottom $\beta$ into the height of the box in which a column is built,
+  and the height of the main text derived from the sequence of lines into $\mathrm{Fill}$.
+  If a column that does not reach $\beta$ has infinitely stretchable glue or finite
+  stretch, the content of every column is exactly of height $\beta-e_i$. For a main text
+  that consists of lines only, a column of $n$ lines fits in $h$ exactly when
+  $|F_i|+\tau+(n-1)b+G_i\le h$.
+\taiou{Section~\ref{sec:formal-apply}}{\texttt{Page.lean}: \texttt{block\_height}, \texttt{loop\_inv}}
+  The accounting of heights when the column set is changed. In the repetition for
+  \opt{footnote=page}, the footnotes of the result adopted always fit in the area $\Psi$
+  (this holds however many times the repetition is done before it is cut off).
+\par
+
+That the procedure stops is guaranteed in Lean by the definitions themselves, because a
+Lean function can be defined only in a form that always stops (recursion with an upper
+bound on the number of steps as an argument).
+
+The following are not written in Lean.
+\begin{itemize}
+  \item The computation of the height of a main text that contains elements other than
+    lines (the space before and after headings, the glue between paragraphs, elements set
+    by gyou-dori). \texttt{Layout.lean} deals with a main text that consists of lines only.
+  \item The computation of the height of the footnote stack (including the separating rule
+    and the space above it) from the contents of the footnotes.
+  \item \cs{vsplit} itself (where it breaks). \texttt{Fill.lean} assumes only its
+    properties.
+\end{itemize}
+
+\section{Comparing the model with the implementation}\label{sec:model-check}
+
+The Lean proofs are about the model. Whether the model agrees with the behaviour of
+\texttt{evenend.lua} and \TeX{} is checked separately. The tests with random numbers see
+whether the typeset results satisfy the properties. Here we describe four other methods.
+All of them are included in the full regression tests of the repository
+(\texttt{test/all.sh}).
+
+\komidashi{Checking the assumptions at every run}
+When \opt{debug} is specified, \texttt{evenend.lua} checks, every time it balances, what
+the Lean proofs assume. When something does not agree, it writes a line beginning with
+``\texttt{evenend: model violation:}'' in the log. At the end of the document it writes
+the number of checks. The typeset result is not changed.
+\begin{itemize}
+  \item \cs{vsplit} (the assumption of \texttt{Fill.lean}). What is split off is the
+    leading part of the original list. The remainder is the continuation of the original
+    list with discardable elements removed, and the order is unchanged. Only glue, kerns
+    and penalties are discarded. The only new element is one glue of \cs{splittopskip},
+    whose width is such that the reference line of the first box comes to the position of
+    \cs{splittopskip}.
+  \item (P2) of a layout (\texttt{fill\_spec} of \texttt{Fill.lean}). When the main texts
+    of the columns returned by $\mathrm{Fill}$ and the remainder are joined, all the boxes
+    of the original main text appear in the same order (invisible lines excepted).
+  \item The distribution of glue in a box (the way of distribution of \texttt{Glue.lean}).
+    The total stretching or shrinking of the glue of the box in which a column is built
+    agrees with the value of the model. Boxes with two or more kinds of infinitely
+    stretchable glue and boxes with infinitely shrinkable glue are outside the scope of
+    the model, so they are only counted.
+\end{itemize}
+The tests with random numbers and the fixed test documents are typeset with \opt{debug},
+so every test also serves as a check of the assumptions.
+
+\komidashi{Comparing the primitives of \TeX{} on a grid of inputs}
+\texttt{test/model/run.sh} compares the primitives of \TeX{} themselves with the model,
+without going through the balancing of \pkg{evenend}. The inputs are not random but all the
+combinations in a small range. The expected values are written out by the Lean functions
+(\texttt{lean/expect/}).
+\begin{itemize}
+  \item The distribution of glue in a box. All the sequences of length up to 4 of a box,
+    glue that neither stretches nor shrinks, two kinds of finitely stretchable and
+    shrinkable glue and two kinds of infinitely stretchable glue are built into boxes of 7
+    heights (10878 cases). The length of each element after building is compared with the
+    value of \texttt{Glue.lean}.
+  \item The line pitch. All the sequences of up to 3 lines with 5 heights and 3 depths are
+    stacked (3615 cases). The baseline of the last line is compared with the value of
+    \texttt{Layout.lean}.
+  \item \cs{vsplit}. All the sequences of length up to 4 of lines, glue, penalties, forced
+    page breaks, kerns, \cs{special} and \cs{mark} are split at 5 heights (14000 cases)
+    and passed through the check of \cs{vsplit} above. This is done both with a class for
+    Western text and with a class that loads \LuaTeX-ja.
+\end{itemize}
+
+\komidashi{Replaying the records of decisions in the model}
+With \opt{debug}, \texttt{evenend.lua} writes the inputs and the results of the following
+three decisions in the log (lines beginning with ``\texttt{evenend: decision}'').
+\texttt{test/model/replay.sh} collects these records from all the logs typeset in the
+tests, gives the same inputs to the Lean functions, and checks that the results are the
+same as those of the implementation.
+\begin{itemize}
+  \item Choosing a candidate (step 3 of Proposition~\ref{prop:main}). The inputs are the
+    amount of movement and the height of each candidate.
+  \item The test for a misaligned division (step 4). The inputs are, for each column, the
+    visible bottom, the shrinkability of the glue, and whether there are main text and
+    floats.
+  \item Deciding the bottom (step 5). The inputs are the visible bottom and the
+    shrinkability of the glue of each column and the bottom of the text-only columns.
+\end{itemize}
+The implementation holds lengths as integers in sp ($1/65536\,\mathrm{pt}$) and gives the
+comparisons a small margin (0.01pt). The replay uses functions with half the step and the
+margin added as arguments. That they agree with the functions of \texttt{Select.lean} and
+\texttt{Misaligned.lean} when half the step is 1 and the margin is 0 is proved in
+\texttt{Replay.lean} (\texttt{selectS\_one}, \texttt{misE\_zero}).
+
+\komidashi{Comparing the pure computations of the implementation on all inputs in a small range}
+Those computations of \texttt{evenend.lua} that do not touch the state of \TeX{} are
+separated out as functions of \texttt{evenend.pure}. \texttt{test/model/pure.sh} gives all
+the inputs in a small range to these functions and to the Lean functions, and compares the
+results. The replay of the records of decisions sees only the inputs that appeared in the
+test documents. This one sees the inputs of its range without omission.
+\begin{itemize}
+  \item The enumeration of candidates (step 1 of Proposition~\ref{prop:main}). For 1 to 4
+    columns and up to 3 floats, all the columns where they were placed and all the kinds
+    (ordinary, deferred, spanning some of the columns at the top or at the bottom). In
+    addition, 6 to 8 floats in column 1, to go through the cases where the candidates are
+    narrowed down and where the enumeration is cut off (8268 cases). The number and the
+    order of the candidates are compared. Deferred floats spanning some of the columns are
+    not in the model, so they are not included in the inputs.
+  \item The rules for choosing a candidate (step 3). All of 3 values of one line, 2 steps,
+    3 amounts of movement and 10 heights (5400 cases).
+  \item The test for a misaligned division and the bottom (steps 4 and 5). For two and
+    three columns, all of the visible bottoms, the shrinkabilities of the glue, and the
+    presence or absence of main text and floats in each column (97920 cases).
+  \item The procedure that searches for the height (Lemma~\ref{lem:minh}). All the
+    combinations of whether it fits at the heights 0 to 10, and 3 lower bounds (6144
+    cases).
+\end{itemize}
+
+\komidashi{What the comparison revealed}
+\begin{itemize}
+  \item In the final re-examination of the procedure that searches for the height, the
+    implementation examines nothing below the lower bound $h_0$. The first model also
+    examined below $h_0$. The comparison of the pure computations found this through 1344
+    disagreeing cases, and the model and the procedure of Lemma~\ref{lem:minh} were
+    corrected to match the implementation. The conclusion of the lemma is unchanged.
+  \item \cs{vsplit} discards not only the element at the break but all the discardable
+    elements up to the first box of the remainder, and keeps the non-discardable elements
+    in between. The first model assumed that ``joining what is split off, the discarded
+    elements and the remainder gives the original list'', but this does not hold. The
+    assumption was changed to ``apart from discardable elements, neither the order is
+    changed nor anything lost'', and the proof of Lemma~\ref{lem:fill} and the Lean
+    theorems were corrected.
+  \item Every time a box is built, \LuaTeX-ja inserts a whatsit for the writing direction
+    at the head of the list or moves it to the head. Since it is not main text, the check
+    of \cs{vsplit} disregards the positions of whatsits and the insertion and removal of
+    this whatsit.
+  \item \LuaTeX{} limits the depth of the box of the remainder of \cs{vsplit} to
+    \cs{maxdepth} and moves the excess to the height. \texttt{evenend.lua} measures the
+    remaining list by rebuilding it, so it is not affected by this.
+\end{itemize}
+
+\komidashi{What is not checked}
+The following are not compared. The tests with random numbers check them on the typeset
+results.
+\begin{itemize}
+  \item How the required height and the visible bottom are measured (that the values that
+    \texttt{evenend.lua} derives from the list of a column are the values of
+    Definitions~\ref{def:used} and~\ref{def:bottom}).
+  \item The linking of the steps (that the flow of examining the enumerated candidates in
+    order and rebuilding with the chosen candidate is the same as the function of
+    \texttt{Balance.lean} in Lean).
+  \item The enumeration of deferred floats spanning some of the columns (not in the model).
+  \item The placement of footnotes ((P3)).
+\end{itemize}
+
+
+\end{document}

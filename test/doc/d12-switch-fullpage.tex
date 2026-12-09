@@ -1,0 +1,23 @@
+%% footnote=pageで，\evenendcolumnsの直前の段落の最後の行で版面を超え，持ち越しのフロートがある：
+%% 満杯のページを切り換えの場面として扱わず，持ち越しのフロートを取り込まない
+%% （v20261209.0より前の版では，フロートが1ページに積まれて版面の下へはみ出し，5ページになった）
+\documentclass[twocolumn,paper=a4,fontsize=10pt,line_length=25zw]{jlreq}
+\usepackage[columns=3]{evenend}
+\makeatletter
+\newcommand\honbun[1]{\par\foreach@n{#1}}
+\newcount\hb@n
+\def\foreach@n#1{\hb@n=0 \loop\ifnum\hb@n<#1 \advance\hb@n1 本文\the\hb@n の行である．どこで生れたかとんと見当がつかぬ．何でも薄暗いじめじめした所で泣いていた事だけは記憶している．\par\repeat}
+\makeatother
+\newcommand\zu[2]{\begin{figure}[#1]\centering\fbox{\rule{0pt}{#2}\rule{10em}{0pt}}\caption{図（#1，#2）}\end{figure}}
+\begin{document}
+\evenendcolumns{1}
+\section{一}
+\honbun{16}
+\zu{htb}{300pt}
+\honbun{6}
+\zu{p}{420pt}
+\honbun{4}
+\evenendcolumns{3}
+\section{二}
+\honbun{60}
+\end{document}

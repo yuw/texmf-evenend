@@ -11,3 +11,6 @@ test/gy/out/
 test/results*/
 test/fixed.res
 test/model/out/
+
+# CTANに出すアーカイブ（tools/ctan/mkctan.shで作る）
+/build/

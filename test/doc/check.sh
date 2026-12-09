@@ -12,6 +12,8 @@ want() {  # want 文書 ページ数
 want d1-oneline 2
 want d2-mcend 2
 want d6-tallbox 2
+# d12：満杯のページに持ち越しのフロートを積まない（積むと5ページになり，版面の下へはみ出す）
+want d12-switch-fullpage 6
 # d8：1段のブロックの高さ（表の深さを行の標準の深さにしていない）
 if grep -q 'columns balanced at 164.2pt (block)' d8-deepmid.log; then echo "ok   d8-deepmid: block 164.2pt"
 else echo "FAIL d8-deepmid: $(grep 'columns balanced at' d8-deepmid.log | tr '\n' ' ')"; st=1; fi

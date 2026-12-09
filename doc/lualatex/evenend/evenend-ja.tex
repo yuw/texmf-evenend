@@ -2,13 +2,14 @@
 %% LuaLaTeXで2回組む．見本（evenend-sample.pdf，evenend-sample-column.pdf）を
 %% 先に組んでおくこと
 %% この文書自体をevenendで組む（3段で始め，節の区切りで3段，2段，1段を切り換える）
-\documentclass[twocolumn,paper=a4,fontsize=10pt]{jlreq}
+\documentclass[twocolumn,paper=a4,fontsize=10pt,line_length=25zw]{jlreq}
 \usepackage{graphicx}
-%% 3段の段組：段間1字，段間罫0.4pt（段幅は14字）．2段の段組：段間2字，段間罫なし（段幅は21字）
-\setlength\columnsep{1\zw}
+%% 版面は52字（line_length=25zw）．3段の段組：段間2字，段間罫0.4pt（段幅は16字）．
+%% 2段の段組：段間2字，段間罫なし（段幅は25字）
+\setlength\columnsep{2\zw}
 \setlength\columnseprule{.4pt}
 \usepackage[columns=3]{evenend}
-\newcommand\sandan{\evenendcolumns[columnsep=1\zw,columnseprule=.4pt]{3}}
+\newcommand\sandan{\evenendcolumns[columnsep=2\zw,columnseprule=.4pt]{3}}
 \newcommand\nidan{\evenendcolumns[columnsep=2\zw,columnseprule=0pt]{2}}
 \newcommand\ichidan{\evenendcolumns{1}}
 \usepackage{tikz}
@@ -25,44 +26,31 @@
 }
 \usetikzlibrary{shapes.misc}
 \usepackage{hyperref}
-\hypersetup{hidelinks,pdftitle={evenendパッケージ},pdfauthor={木枝祐介}}
+\hypersetup{hidelinks,pdftitle={evenend},pdfauthor={木枝祐介}}
 
 %% ロゴ（クラスやパッケージが定義していなければ定義する）
 \providecommand\LuaTeX{Lua\TeX}
 \providecommand\LuaLaTeX{Lua\LaTeX}
+%% 命令名，オプション名，ファイル名（\texttt）は行末で分けない（「-」の後でも分けない）
+\NewCommandCopy\evdocorigtexttt\texttt
+\DeclareRobustCommand\texttt[1]{\mbox{\evdocorigtexttt{#1}}}
+%% ログの文言：語の間では行を分けてよい
+\newcommand\msg[1]{\evdocorigtexttt{#1}}
 \newcommand\cs[1]{\texttt{\textbackslash #1}}
 %% 制御綴の「\」と和文の間にも和欧文間のアキを入れる（LuaTeX-jaの既定では入らない）
 \ltjsetparameter{alxspmode={`\\,allow}}
 \newcommand\opt[1]{\texttt{#1}}
-%% 段幅（2段は21字，3段は14字）に収めるための設定
-%% ・verbatimは小さい字で組み（3段ではさらに小さく），途中で段を改めない
-%% ・\texttt の中は「/」「-」「=」「,」の後で行を分けられるようにする．綴りの途中でも，
-%%   3字ごとにペナルティを付けて分けられるようにする（長い綴りが行末にかかって字間が開くのを
-%%   避ける．前後に3字以上残る所だけ）
-\makeatletter
-\def\verbatim@font{\ifdim\columnwidth<150pt \footnotesize\else\small\fi
-  \ttfamily\interlinepenalty\@M}
-\makeatother
-\newcommand\evdocwordbreak{\penalty\ifdim\columnwidth<150pt 0 \else 300 \fi}
-\NewCommandCopy\evdocorigtexttt\texttt
-\ExplSyntaxOn
-\tl_new:N \l__evdoc_tt_tl
-\DeclareRobustCommand \texttt [1]
-  {
-    \tl_set:Nn \l__evdoc_tt_tl {#1}
-    \regex_replace_all:nnN { ([A-Za-z0-9@]{3}) ([A-Za-z0-9@]{3}) }
-      { \1 \c{evdocwordbreak} \2 } \l__evdoc_tt_tl
-    \regex_replace_all:nnN { (\c{evdocwordbreak} [A-Za-z0-9@]{3}) ([A-Za-z0-9@]{3}) }
-      { \1 \c{evdocwordbreak} \2 } \l__evdoc_tt_tl
-    \regex_replace_all:nnN { ([/\-=,]) } { \1 \c{allowbreak} } \l__evdoc_tt_tl
-    \evdocorigtexttt { \l__evdoc_tt_tl }
-  }
-\ExplSyntaxOff
+%% コードの例：\begin{code} ... \end{code}（jacellmidの説明書と同じ体裁）
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\DefineVerbatimEnvironment{code}{Verbatim}
+  {fontsize=\small,frame=leftline,framerule=1pt,rulecolor=\color{black!25},
+   xleftmargin=2\zw,framesep=1\zw}
 %% 小節の見出し：段幅では2行になるものが多い．2行取りの既定では2行の見出しの前後が
 %% 空かないので，前に1行足す（段の先頭には入らない）
 \ModifyHeading{subsection}{lines=2,before_lines=1}
 %% 見本の幅：段の中でも段抜きでも同じ大きさで示す
-\newlength\evsw \setlength\evsw{.4\textwidth}
+\newlength\evsw \setlength\evsw{17.6\zw}
 %% オプションの見本（evenend-sample-options.pdf）のページ：見本を組むと書き出される
 %% evenend-sample-options.pg から読む
 \makeatletter\InputIfFileExists{evenend-sample-options.pg}{}{}\makeatother
@@ -74,7 +62,9 @@
     \optpage[#1]{#2} & \optpage[#1]{#4} \\[.3\baselineskip]
     \small #3 & \small #5
   \end{tabular}}
-\newcommand\pkg[1]{\textsf{#1}}
+%% パッケージ名，命令名は行末で分けない
+\newcommand\pkg[1]{\mbox{\textsf{#1}}}
+\hyphenation{evenend}
 %% gyoudoriを併用するときだけの記述に付ける印（\ref{sec:gyoudori}節）
 %% 強調：和文はゴシック体，欧文はイタリック体
 \newcommand\kyocho[1]{{\gtfamily\itshape #1}}
@@ -89,24 +79,13 @@
   \par}
 \newcommand\gydep{\textsf{\small［\pkg{gyoudori}併用時］}}
 
-\title{\pkg{evenend}パッケージ\\[.5\baselineskip]
+\title{\pkg{evenend}\\[.5\baselineskip]
   \large 多段組の最終ページで各段の下端を揃える}
 \author{木枝祐介}
-\date{v20261127.0}
+\date{v20261209.0}
 
 \begin{document}
-%% 題名：段抜きで大きく置く
-\twocolumn[{%
-  \noindent\rule{\textwidth}{1.6pt}\par
-  \vspace{1.2\baselineskip}
-  \noindent{\fontsize{38}{46}\selectfont\sffamily\gtfamily\bfseries evenend}%
-  \hspace{1\zw}{\fontsize{22}{46}\selectfont\sffamily\gtfamily パッケージ}\par
-  \vspace{.9\baselineskip}
-  \noindent{\Large\sffamily\gtfamily 多段組の最終ページで各段の下端を揃える}\hfill
-  {\large 木枝祐介\hspace{1\zw}v20261127.0}\par
-  \vspace{.5\baselineskip}
-  \noindent\rule{\textwidth}{.4pt}\par
-  \vspace{1.5\baselineskip}}]
+\maketitle
 
 \section{概要}
 
@@ -124,6 +103,14 @@
     それぞれ下端を揃える
 \end{itemize}
 
+\begin{spanfigure}[b]{2}
+  \centering
+  \fbox{\includegraphics[page=2,width=.46\linewidth]{evenend-sample.pdf}}\hfill
+  \fbox{\includegraphics[page=2,width=.46\linewidth]{evenend-sample-column.pdf}}
+  \caption{均した最終ページ}
+  \label{fig:sample}
+\end{spanfigure}
+
 行数によっては最右段だけが短くなる．たとえば2段で31行なら，16行と15行になる．
 それ以外の段の下端は揃う．
 
@@ -134,21 +121,15 @@
 \pkg{jlreq}で組み，同じ大きさで示す（図\ref{fig:sample}は，3段のうち2段にまたがる図に
 したので，小さい）．}．右では，脚注は参照位置のある段に入っている．
 
-\begin{spanfigure}[b]{2}
-  \centering
-  \fbox{\includegraphics[page=2,width=.46\linewidth]{evenend-sample.pdf}}\hfill
-  \fbox{\includegraphics[page=2,width=.46\linewidth]{evenend-sample-column.pdf}}
-  \caption{均した最終ページ}
-  \label{fig:sample}
-\end{spanfigure}
-
+\nidan
 \section{動作要件}
 
 \begin{itemize}
-  \item \LuaLaTeX{}（\LaTeX{} 2024-11-01以降）\footnote{\TeX{} Live 2025（\LaTeX{} 2024-11-01，
-    \LuaTeX{} 1.21）と\TeX{} Live 2026（\LaTeX{} 2026-06-01，\LuaTeX{} 1.24）で動作を
-    確かめている．}．p\LaTeX{}，up\LaTeX{}，pdf\LaTeX{}では使えない．
-  \item 柱の扱いは，\LaTeX{} 2025-06-01で変わったマークの仕組みに合わせ，それより前の版
+  \item \LuaLaTeX{}で使う（p\LaTeX{}，up\LaTeX{}，pdf\LaTeX{}では使えない）．
+    \mbox{2024-11-01}以降の\LaTeX{}が要る\footnote{\TeX{} Live 2025（\LaTeX{} \mbox{2024-11-01}，
+    \LuaTeX{} 1.21）と\TeX{} Live 2026（\LaTeX{} \mbox{2026-06-01}，\LuaTeX{} 1.24）で動作を
+    確かめている．}．
+  \item 柱の扱いは，\mbox{2025-06-01}の\LaTeX{}で変わったマークの仕組みに合わせ，それより前の版
     では，ページ全体のマークから\cs{firstmark}，\cs{botmark}を補う（\ref{sec:marks}節）．
   \item \LaTeX{}標準の段組（段組のモード）．クラスオプション\opt{twocolumn}を付けなくても，
     読み込むと段組のモードに入る（\ref{sec:twocolumn}節）．
@@ -159,22 +140,20 @@
 \section{インストール}
 
 \texttt{evenend.sty}と\texttt{evenend.lua}を，TEXMFツリーの
-\texttt{tex/lualatex/evenend/}に置く．配布物のディレクトリをそのままTEXMFHOMEに
-してもよい．
-\begin{verbatim}
-export TEXMFHOME=\
-  /path/to/texmf-evenend
-\end{verbatim}
+\texttt{tex/lualatex/evenend/}に置く．GitHubのリポジトリ\href{https://github.com/yuw/texmf-evenend}{\texttt{yuw/texmf-evenend}}は
+TEXMFツリーの形なので，取得したディレクトリをそのままTEXMFHOMEにしてもよい．
+\begin{code}
+export TEXMFHOME=/path/to/texmf-evenend
+\end{code}
 
 \section{使い方}
 
 プリアンブルで読み込むだけで，文書末（\verb|\end{document}|）と\cs{onecolumn}の直前の
 ページが揃う．
-\begin{verbatim}
+\begin{code}
 \documentclass[twocolumn]{jlreq}
-\usepackage[footnote=column]
-  {evenend}
-\end{verbatim}
+\usepackage[footnote=column]{evenend}
+\end{code}
 クラスオプション\opt{twocolumn}を付けていない文書でも，読み込むと段組のモードに入る．
 ただし，クラスにこのオプションがあるときは，付けるほうがよい（\ref{sec:twocolumn}節）．
 
@@ -184,8 +163,6 @@ export TEXMFHOME=\
 
 \begin{table*}[tb]
   \centering
-  \caption{オプション}
-  \label{tab:options}
   \begin{tabular}{llll}
     \hline
     キー & 値 & 既定 & 意味 \\
@@ -205,6 +182,8 @@ export TEXMFHOME=\
     \hline
   \end{tabular}\\[.3\baselineskip]
   \small ＊\kyocho{evenendが組む段だけに効く}（\pkg{gyoudori}は要らない．\ref{sec:opt-floatgrid}節）
+  \caption{オプション}
+  \label{tab:options}
 \end{table*}
 
 \begin{description}
@@ -236,14 +215,13 @@ export TEXMFHOME=\
     フロートの後の行が行送りの位置からずれたときの報告の仕方（\ref{sec:opt-gridreport}節）．
   \item[\opt{debug}] 揃えた段の高さ，段ごとの本文・フロート・脚注の高さをログに書く．
     あわせて，定式化のモデルが仮定することを組むたびに確かめ，合わない動作があれば
-    「\texttt{evenend: model violation:}」で始まる行をログに書く（別冊の「モデルと実装の
+    「\msg{evenend: model violation:}」で始まる行をログに書く（別冊の「モデルと実装の
     照らし合わせ」の節）．組版の結果は変えない．
 \end{description}
 
 \opt{columns}以外のキーは，文書中でも\cs{evenendsetup}で変えられる．
 
 %% 命令の一覧は見出しの綴りが長いので，2段にする
-\nidan
 \subsection{命令}
 
 \begin{description}
@@ -255,8 +233,9 @@ export TEXMFHOME=\
   \item[\cs{evenendcolumns*}\texttt{\{}\textit{段数}\texttt{\}}] 段数を変えるが，その前の
     ブロックは揃えない（\LaTeX{}の組み方のまま，段を上から詰める）．
   \item[\cs{columnbreak}] そこで段を改める（\ref{sec:multicol}節）．
-  \item[\cs{flushcolumns}，\cs{raggedcolumns}] \texttt{multicols}環境の段を，段の高さまで
-    伸ばすか，伸ばさずに自然な高さで組むか（\pkg{multicol}と同じ．\ref{sec:multicol}節）．
+  \item[\cs{flushcolumns}，\cs{raggedcolumns}] 段を段の高さまで伸ばすか，伸ばさずに
+    自然な高さで組むかを選ぶ（\texttt{multicols}環境の段．\pkg{multicol}と同じ．
+    \ref{sec:multicol}節）．
   \item[\cs{evenendifpageempty}\texttt{\{}\textit{真}\texttt{\}\{}\textit{偽}\texttt{\}}]
     ページが空なら\textit{真}を，そうでなければ\textit{偽}を実行する．evenendは段数を
     切り換えるとそれまでの段組をページの上部に積むので，\cs{pagetotal}が0でも，積んだ
@@ -272,13 +251,13 @@ export TEXMFHOME=\
 
 \subsection{段組のモードとクラスのオプション}\label{sec:twocolumn}
 
-\pkg{evenend}は，\LaTeX{}の段組のモード（\cs{twocolumn}で入るモード）で動く．クラス
+\pkg{evenend}は，\cs{twocolumn}で入る\LaTeX{}の段組のモードで動く．クラス
 オプション\opt{twocolumn}を付けていない文書でも，\pkg{evenend}を読み込むと，段組の
 モードに入る．\opt{twocolumn}のオプションを持たないクラスでも使える．
-\begin{verbatim}
+\begin{code}
 \documentclass{jlreq}
 \usepackage[columns=3]{evenend}
-\end{verbatim}
+\end{code}
 \begin{itemize}
   \item 段数は\opt{columns}で決まる（既定は2）．クラスオプションの\opt{twocolumn}は
     「段組のモードにする」という意味で，段数が2でなくても同じに書く．
@@ -302,8 +281,9 @@ export TEXMFHOME=\
 \nidan
 \section{オプションの詳細}\label{sec:options}
 
-各オプションによる組み方の違いを，同じ材料を組んだ見本で示す（\texttt{evenend-sample-options.tex}．
-A6判の2段組で，オプションを\cs{evenendsetup}で換えながら組んでいる）．
+各オプションによる組み方の違いを，同じ材料を組んだ見本で示す．見本は
+\texttt{evenend-sample-options.tex}で，A6判の2段組を，オプションを\cs{evenendsetup}で
+換えながら組んでいる．
 
 \subsection{\opt{footnote}：脚注の置き方}\label{sec:opt-footnote}
 
@@ -314,6 +294,8 @@ A6判の2段組で，オプションを\cs{evenendsetup}で換えながら組ん
 
 \opt{footnote=column}では，\LaTeX{}の2段組と同じく，脚注を参照位置のある段の下端に置く
 （図\ref{fig:opt-footnote}下）．最終ページでは，脚注を含めた各段の下端が揃う．
+このマニュアルは\opt{footnote=page}で組んである．\opt{footnote=column}で組んだ文書の例には，
+組版の体裁の文書（\texttt{evenend-typography-ja.pdf}）がある．
 
 \begin{figure*}[tbp]
   \centering
@@ -374,7 +356,7 @@ A6判の2段組で，オプションを\cs{evenendsetup}で換えながら組ん
 2段のブロックの後に，5行より多く12行より少ない高さが残るページで，左（既定）では残りに3段組を続け，右
 （\verb|12\baselineskip|）では改ページしている．
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
   \centering
   \optpair{blockmin-5}{\opt{blockmin=5\string\baselineskip}（既定）}%
     {blockmin-12}{\opt{blockmin=12\string\baselineskip}}
@@ -408,8 +390,8 @@ A6判の2段組で，オプションを\cs{evenendsetup}で換えながら組ん
   \item \opt{bottom}：脚注をフロートの下に置き，フロートは，またがる段のうちいちばん
     高い脚注の上にそろえる．最終ページとブロック（揃える段組）では，すべての段で，脚注の
     下端を揃えた段の下端に置く．それ以外のページでは，フロートの右の段の脚注は，
-    フロートの置かれた段の脚注の高さまでに収め，残りは次の段に送る（\LaTeX{}が脚注を
-    段の終わりで分けるのと同じ）．
+    フロートのある段の脚注の高さまでに収め，残りは次の段に送る（\LaTeX{}の脚注の
+    分割と同じ）．
 \end{itemize}
 
 \begin{figure*}[tbp]
@@ -418,6 +400,13 @@ A6判の2段組で，オプションを\cs{evenendsetup}で換えながら組ん
     {spanfootnote-bottom}{\opt{spanfootnote=bottom}}
   \caption{\opt{spanfootnote}：\opt{footnote=column}で段をまたぐ図を下に置いたとき}
   \label{fig:opt-spanfootnote}
+\end{figure*}
+\begin{figure*}[t]
+  \centering
+  \optpair{floatgrid-true}{\opt{floatgrid=true}（既定）}%
+    {floatgrid-false}{\opt{floatgrid=false}}
+  \caption{\opt{floatgrid}：フロートの後の行の位置}
+  \label{fig:opt-floatgrid}
 \end{figure*}
 
 \subsection{\opt{floatgrid}：フロートの前後の行の位置}\label{sec:opt-floatgrid}
@@ -428,13 +417,6 @@ A6判の2段組で，オプションを\cs{evenendsetup}で換えながら組ん
 薄い線は行送りの位置．詳しくは\ref{sec:floatgrid}節）．
 \fgnote
 
-\begin{figure*}[tbp]
-  \centering
-  \optpair{floatgrid-true}{\opt{floatgrid=true}（既定）}%
-    {floatgrid-false}{\opt{floatgrid=false}}
-  \caption{\opt{floatgrid}：フロートの後の行の位置}
-  \label{fig:opt-floatgrid}
-\end{figure*}
 %% ログの長い行を示すので，1段のブロックにする
 \ichidan
 \subsection{\opt{gridreport}：\opt{floatgrid}が効かないページの報告}\label{sec:opt-gridreport}
@@ -444,16 +426,16 @@ A6判の2段組で，オプションを\cs{evenendsetup}で換えながら組ん
 行は行送りの位置からずれる．\opt{gridreport}は，そのようなページを知らせる．
 \begin{itemize}
   \item \opt{summary}（既定）：文書の最後に，該当するページの一覧を警告として1回だけ出す．
-\begin{verbatim}
+\begin{code}
 Package evenend Warning: floatgrid does not apply to page(s) 1, 3;
 (evenend)                lines after floats are off the line grid.
 (evenend)                Use footnote=page, or gyoudori with the float option.
-\end{verbatim}
+\end{code}
   \item \opt{page}：該当するページごとに，情報としてログに書く（警告は出さない）．
-\begin{verbatim}
+\begin{code}
 Package evenend Info: Page 1: lines after floats are off the
 (evenend)             line grid (floatgrid does not apply to this page)
-\end{verbatim}
+\end{code}
   \item \opt{none}：何も出さない．
 \end{itemize}
 \LaTeX{}が組んだ段の箱をたどり，上のフロートの後の最初の行のベースラインが\cs{topskip}＋
@@ -465,7 +447,7 @@ Package evenend Info: Page 1: lines after floats are off the
 \section{段数の切り換え}\label{sec:switch}
 
 \cs{evenendcolumns}\texttt{\{}\textit{段数}\texttt{\}}で，ページの途中から段数を変えられる．
-\begin{verbatim}
+\begin{code}
 \documentclass[twocolumn]{jlreq}
 \usepackage{evenend}
 \begin{document}
@@ -479,13 +461,13 @@ Package evenend Info: Page 1: lines after floats are off the
 \evenendcolumns{2}
 ...
 \end{document}
-\end{verbatim}
+\end{code}
 
 切り換えの位置までのそのページの段組（ブロック）は，最終ページと同じ方法で下端を揃えて
 確定し，その下に新しい段数で段組を続ける（図\ref{fig:switch}）．1つのページに
 いくつでもブロックを積める．仕組みは図\ref{fig:alg-block}に示す．
 図\ref{fig:switch}は，2段，3段，1段，2段と切り換えたページである
-（\texttt{evenend-sample-switch.tex}）．左は\opt{headingskip=column}（既定），右は
+（\texttt{evenend-sample-switch.tex}）．左は既定の\opt{headingskip=column}で，右は
 \opt{headingskip=block}で組んだ．
 
 \begin{figure*}[tb]
@@ -518,7 +500,7 @@ Package evenend Info: Page 1: lines after floats are off the
     続く行など）で始まり，ページの残りに入り切らないときは，積んだブロックだけでその
     ページを終え，材料を次のページへ送る（脚注やフロートのない段で，そのブロックの見える
     材料がまだそのページにないとき）．ログには
-    「\texttt{material too high for the rest of the page; moved to the next page}」と書く
+    「\msg{material too high for the rest of the page; moved to the next page}」と書く
     （v20261126.0より前の版では，はみ出すか，左の段が空のまま右の段に見出しが入った）．
   \item ブロックの脚注は，\opt{footnote=page}ではページの脚注として版面の下端に全幅で
     置き（その分だけ後の段組の高さが減る），\opt{footnote=column}ではそのブロックの段の
@@ -533,7 +515,7 @@ Package evenend Info: Page 1: lines after floats are off the
 \cs{evenendcolumns}に今と同じ段数を指定すれば，段数を変えずに，そこまでの段組を揃えて
 確定し，その下に新しい段組を始める．節ごとに段組を改めれば，節ごとに下端が揃う
 （図\ref{fig:same}）．
-\begin{verbatim}
+\begin{code}
 \section{A節}
 ...
 \evenendcolumns{2}
@@ -542,7 +524,7 @@ Package evenend Info: Page 1: lines after floats are off the
 \evenendcolumns{2}
 \section{C節}
 ...
-\end{verbatim}
+\end{code}
 図\ref{fig:same}の見本（\texttt{evenend-sample-same.tex}）は，左が\opt{footnote=page}
 （既定），右が\opt{footnote=column}である．B節に脚注と上のフロート（\texttt{[t]}）がある．
 
@@ -610,26 +592,25 @@ Package evenend Info: Page 1: lines after floats are off the
 
 段間（\cs{columnsep}）と段間罫の太さ（\cs{columnseprule}）は，段組ごとに決まる．
 図\ref{fig:colsep}（\texttt{evenend-sample-colsep.tex}）は，上から次のように指定した．
-\begin{enumerate}
-  \item 指定なし（既定の段間2字，罫0.4pt）
-  \item {\small\cs{evenendcolumns}\texttt{[columnsep=1\textbackslash zw,columnseprule=0pt]\{3\}}}
-  \item {\small\cs{evenendcolumns}\texttt{[columnsep=4\textbackslash zw,columnseprule=1.5pt]\{2\}}}
-  \item {\small\cs{evenendcolumns}\texttt{[columnsep=3\textbackslash zw]\{3\}}}（罫は既定のまま）
-  \item {\small\cs{evenendcolumns}\texttt{\{2\}}}（既定に戻る）
-\end{enumerate}
+1つ目の段組は指定なし（既定の段間2字，罫0.4pt）で，3つ目の段組は罫を指定していないので
+既定のまま，最後の段組は既定に戻る．
+\begin{code}
+\evenendcolumns[columnsep=1\zw,
+  columnseprule=0pt]{3}
+\evenendcolumns[columnsep=4\zw,
+  columnseprule=1.5pt]{2}
+\evenendcolumns[columnsep=3\zw]{3}
+\evenendcolumns{2}
+\end{code}
 
 段組を始めるときの値をその段組で使い，段組の途中で\cs{columnsep}などを変えても，
 次の段組から効く．ページをまたぐ段組も，同じ段間と段間罫で続く．
-\begin{verbatim}
-\evenendcolumns[columnsep=1\zw,
-  columnseprule=0pt]{3}
-\end{verbatim}
 \begin{itemize}
-  \item \cs{evenendcolumns}の省略可能な引数の\opt{columnsep}，\opt{columnseprule}は，
-    その段組だけの値．指定しなければ，そのときの\cs{columnsep}，\cs{columnseprule}を使う
-    （\cs{setlength}で変えておけば，以後の段組はその値になる）．
+  \item \cs{evenendcolumns}の省略可能な引数の値は，その段組だけに効く．指定しなければ，
+    そのときの\cs{columnsep}などを使う（\cs{setlength}で変えておけば，以後の段組は
+    その値になる）．
   \item 段幅は，段数と段間から$(\cs{textwidth}-(N-1)\times\textrm{段間})/N$にする．
-  \item \texttt{multicols}環境は，始まりのときの\cs{columnsep}，\cs{columnseprule}を
+  \item \texttt{multicols}環境は，始まりのときの\cs{columnsep}などを
     使い，終わりで環境の前の段組の段数・段間・段間罫に戻す．
 \end{itemize}
 
@@ -650,10 +631,10 @@ Package evenend Info: Page 1: lines after floats are off the
     高い箱（表など）の深さは数えない（v20261126.0より前の版では，行の少ない段組で箱の
     深さが選ばれ，次の段組との間が大きく空くことがあった）．
   \item 下のフロートで終わる段：フロートの下端
-  \item 段下端の脚注で終わる段（\opt{footnote=column}）：脚注の最終行のベースラインを，
+  \item \opt{footnote=column}で，段下端の脚注で終わる段：脚注の最終行のベースラインを，
     本文の段の最終行のベースラインに揃える．
-  \item 本文中のフロート（\texttt{[h]}）で終わる段：\opt{floatgrid}では，フロートの領域が
-    行き着く次の行のインク境界の下端．
+  \item 本文中のフロート（\texttt{[h]}）で終わる段：フロートの領域が行き着く次の行の
+    インク境界の下端（\opt{floatgrid}のとき）．
 \end{itemize}
 最後の要素が垂直の箱で，中身が箱の下端からはみ出している場合（中身をグルーで下へずらした
 箱など）は，はみ出した位置を下端とみなす．
@@ -725,7 +706,7 @@ Package evenend Info: Page 1: lines after floats are off the
 フックが空なら，evenendは持ち越されたフロートを箱のまま上か下に置く．
 \gydep \pkg{gyoudori}は，v20261018.0から，\opt{float}オプションのとき自分でこのフックに処理を
 入れる（それより前の版では，次のように書く）．
-\begin{verbatim}
+\begin{code}
 \makeatletter
 \AddToHook{evenend/deferredfloat}{%
   \@gyoudori@floattop
@@ -733,18 +714,20 @@ Package evenend Info: Page 1: lines after floats are off the
     \@gyoudori@floatpos
     \@gyoudori@floatshift}
 \makeatother
-\end{verbatim}
+\end{code}
 
 \subsection{段をまたぐフロート}\label{sec:span}
 
 3段組の2段ぶんのように，いくつかの段にまたがる段内フロートを置ける（図\ref{fig:span}）．
-\begin{verbatim}
+このマニュアルの図\ref{fig:sample}も，3段のうち右の2段にまたがる図として下に置いてある．
+\begin{code}
 \begin{spanfigure}[b]{2}
 \centering
-\includegraphics[width=\linewidth]{fig.pdf}
+\includegraphics[width=\linewidth]
+  {fig.pdf}
 \caption{2段にまたがる図}
 \end{spanfigure}
-\end{verbatim}
+\end{code}
 図\ref{fig:span}の左は上に置いたもの，右は下に置いたもの（最終ページ）である
 （\texttt{evenend-sample-span.tex}）．
 
@@ -763,6 +746,9 @@ Package evenend Info: Page 1: lines after floats are off the
   \item 置き方は通常の段内フロートと同じで，書いた位置のページに入る余地があれば置き，
     なければ後の段・ページに送る．置かれた段を左端にして，右へ段数ぶんに広がる．
     右端を越える段（3段組で2段にまたがるフロートなら3段目）には置かない．
+    段が版面より低く（ページの途中から始まる段組など），フロートを置いた残りに本文が
+    \opt{blockmin}行ぶん入らないときも置かずに送る（v20261209.0より前の版では，本文が
+    フロートに重なることがあった）．
   \item 位置は\opt{t}（上）と\opt{b}（下）だけを使う（\opt{h}，\opt{p}は使わない）．
     上・下の領域の割合（\cs{topfraction}など）の制限は外す（\opt{!}を付ける）．
   \item 右の段には，同じ高さの空の箱（場所取り）を，上なら段の最初，下なら段の最後に
@@ -1213,10 +1199,10 @@ Package evenend Info: Page 1: lines after floats are off the
 図\ref{fig:alg-lua}は，上から時間の順に並べてある．灰色の箱がLua側の処理で，括弧の中は
 \texttt{evenend.lua}の関数である．(2)は段ごと，(3)は揃えないページ，(4)から(6)は揃える
 場面と\opt{footnote=page}の各ページで起きる．
-\sandan
+
 \subsection{実装}
 
-\begin{figure*}[p]
+\begin{figure}[p]
   \centering
   \begin{tikzpicture}[alg,
       tx/.style={proc=14\zw,anchor=north},
@@ -1256,9 +1242,10 @@ Package evenend Info: Page 1: lines after floats are off the
   \end{tikzpicture}
   \caption{\TeX{}側とLua側のやりとり}
   \label{fig:alg-lua}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}[tb]
+
+\begin{figure}[tb]
   \centering
   \begin{tikzpicture}[alg,node distance=4mm and 13mm]
     \node[proc=17\zw] (join) {1.\ 全段の本文を1本の垂直リストにつなぐ};
@@ -1282,7 +1269,7 @@ Package evenend Info: Page 1: lines after floats are off the
   \end{tikzpicture}
   \caption{段を揃える手順}
   \label{fig:alg-balance}
-\end{figure*}
+\end{figure}
 
 \begin{enumerate}
   \item 各段を出力するとき（\cs{@makecol}の直前），段の生の材料（\cs{box255}），改段位置で
@@ -1305,40 +1292,39 @@ Package evenend Info: Page 1: lines after floats are off the
 \LaTeX{}が組んだ段がはみ出す（Overfull）警告は，そのページを組み直さずに出力するときだけ出す．
 後でevenendが組み直す段の警告は出さない．
 
-段組の出力ルーチン\cs{@outputdblcol}は，このパッケージが置き換える．3段以上の段組も
+\cs{@outputdblcol}（段組の出力ルーチン）は，このパッケージが置き換える．3段以上の段組も
 ここで扱う．
 
 \subsection{定式化と証明}
 
 evenendが解く問題の定義，解を作る手順の定式化，その性質の証明，\TeX{}の概念
 （\cs{box}255，インサート，マークなど）との対応は，別の文書\texttt{evenend-theory-ja.pdf}
-（「\pkg{evenend}パッケージの定式化」）にまとめてある．
+（「\pkg{evenend}の定式化」）にまとめてある．
 
 \subsection{組版の体裁}
 
 紙面の構成として何を揃え，何を揃えないか，揃えきれないときに何を優先するかを，
-マクロタイポグラフィの観点から述べたものは，別の文書\texttt{evenend-typography-ja.pdf}（「\pkg{evenend}パッケージの
+マクロタイポグラフィの観点から述べたものは，別の文書\texttt{evenend-typography-ja.pdf}（「\pkg{evenend}の
 組版」）にまとめてある．
 
-\nidan
 \section{multicol互換の環境}\label{sec:multicol}
 
-\pkg{multicol}を読み込んでいなければ，同じ書き方の\texttt{multicols}環境，
-\texttt{multicols*}環境，\cs{columnbreak}，\cs{flushcolumns}，\cs{raggedcolumns}を用意する．\pkg{multicol}を読み込んでいても
-使える\texttt{evenendmulticols}環境も用意する（段間などを指定できる）．
-\begin{verbatim}
-\begin{evenendmulticols}[columnsep=1\zw,
-  columnseprule=0pt]{3}[前置き]
+\pkg{multicol}を読み込んでいなければ，同じ書き方の環境と命令を用意する
+（\texttt{multicols}環境と\texttt{multicols*}環境，命令\cs{columnbreak}，
+\cs{flushcolumns}，\cs{raggedcolumns}）．\pkg{multicol}を読み込んでいても使える環境として，
+\texttt{evenendmulticols}環境も用意する（段間などを指定できる）．
+\begin{code}
+\begin{evenendmulticols}[columnsep=1\zw,columnseprule=0pt]{3}[前置き]
 ...
 \end{evenendmulticols}
-\end{verbatim}
-\begin{verbatim}
+\end{code}
+\begin{code}
 \begin{multicols}{3}[\section{3段の節}]
 ...
 \columnbreak
 ...
 \end{multicols}
-\end{verbatim}
+\end{code}
 \begin{itemize}
   \item \texttt{multicols}環境は，始まりで段数を切り換え（前置きがあれば1段で組む），
     終わりで元の段数に戻す．中身はブロックとして揃える．
@@ -1347,8 +1333,8 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
     （\pkg{multicol}と同じく段落を終えない）．揃えるページやブロックの中でも守る
     （改めた段は下を空ける）．\cs{columnbreak}の前の材料が段に\cs{baselineskip}以内だけ
     入り切らないときは，\pkg{multicol}と同じくその段に入れる（最右段は除く）．
-  \item \pkg{multicol}と同じに組む：段組の中の行分けは\cs{multicoltolerance}，
-    \cs{multicolpretolerance}（既定は9999と$-1$），\cs{emergencystretch}は段数×4pt．
+  \item \pkg{multicol}と同じ行分け：\cs{multicoltolerance}，\cs{multicolpretolerance}
+    （既定は9999と$-1$）を使い，\cs{emergencystretch}は段数×4ptにする．
     段組の前後には\cs{multicolsep}（既定は\verb|12pt plus 4pt minus 3pt|）を空け
     （前のアキが大きければそれ．前のアキの後に\cs{nobreak}などがあっても同じ），
     前が行なら段組の1行目を前の行から行送りの倍数の位置に置く．環境を始めるときに
@@ -1373,11 +1359,12 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
 ページの本文で使うときは段組のモードで使うので，1段組の文書では，\opt{columns=1}で
 読み込む（段組のモードのまま，読み込み時の段数が1になり，全体を1段で組む．クラス
 オプション\opt{twocolumn}は，付けても付けなくてもよい．\ref{sec:twocolumn}節）．
-\begin{verbatim}
+\begin{code}
 \documentclass{jlreq}
 \usepackage[columns=1]{evenend}
-\end{verbatim}
+\end{code}
 
+\nidan
 \subsection{箱の中の段組}\label{sec:boxcols}
 
 \pkg{tcolorbox}の箱，\texttt{minipage}，\cs{parbox}，フロートの中など（内部垂直モード）
@@ -1393,7 +1380,7 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
   \caption{\pkg{tcolorbox}の中の段組}
   \label{fig:box}
 \end{figure}
-\begin{verbatim}
+\begin{code}
 \begin{tcolorbox}[title=2段の箱]
 前の段落．
 \begin{multicols}{2}
@@ -1401,7 +1388,7 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
 \end{multicols}
 後の段落．
 \end{tcolorbox}
-\end{verbatim}
+\end{code}
 \begin{itemize}
   \item 中身を段幅（箱の中の行長から段数と段間で決める）で組み，\pkg{multicol}と同じ
     方法で各段に分けて揃える（段の高さと分け方は\pkg{multicol}と同じになる）．
@@ -1438,7 +1425,7 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
 \end{figure*}
 \texttt{minipage}の中に組む（枠が要らなければ，\cs{fbox}を除いて幅を\cs{linewidth}に
 する）：
-\begin{verbatim}
+\begin{code}
 \documentclass[twocolumn]{jlreq}
 \usepackage{evenend}
 ...
@@ -1452,9 +1439,9 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
 \end{minipage}}
 
 本文．
-\end{verbatim}
+\end{code}
 フロートの中に組む（段間と段間罫を変えるときは，\texttt{evenendmulticols}環境を使う）：
-\begin{verbatim}
+\begin{code}
 \begin{figure}[t]
 \begin{evenendmulticols}[columnsep=1\zw,
   columnseprule=0pt]{2}
@@ -1462,15 +1449,15 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
 \end{evenendmulticols}
 \caption{フロートの中の2段}
 \end{figure}
-\end{verbatim}
+\end{code}
 \pkg{tcolorbox}の中に組む：
-\begin{verbatim}
-\begin{tcolorbox}[title=tcolorboxの中の2段]
+\begin{code}
+\begin{tcolorbox}[title=箱の中の2段]
 \begin{multicols}{2}
 ...
 \end{multicols}
 \end{tcolorbox}
-\end{verbatim}
+\end{code}
 \begin{itemize}
   \item 内側の段組は，箱の中の段組（\ref{sec:boxcols}節）として，その場で組んで1つの
     箱にする．段幅は，箱の中の行長と段数と段間で決まる．
@@ -1480,13 +1467,13 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
   \item 箱を重ねてもよい（フロートや\pkg{tcolorbox}の中の\texttt{minipage}の中の段組など）．
   \item 3重にはできない．箱の中の段組の中では，間に箱を挟んでも，さらに段組を組めない．
     また，本文の\texttt{multicols}環境の中に，箱を挟まずに\texttt{multicols}環境を入れる
-    こともできない．どちらもエラー（\texttt{Nested multicols is not supported}）になり，
+    こともできない．どちらもエラー（\msg{Nested multicols is not supported}）になり，
     内側の環境の中身は段組にせずに組む．
   \item 段の中の箱は行長が短いので，箱の中をさらに段に分けるときは，字を小さくするなど
     して，1行の字数を確かめる．
 \end{itemize}
 
-\sandan
+\nidan
 \section{柱}\label{sec:marks}
 
 段組のモードでは，柱（\cs{markboth}などのマーク）の情報を，ページを出力するときに1回だけ
@@ -1495,7 +1482,7 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
 マークは，そのページの本文の最初と最後のものになる．\LaTeX{}の2段組向けの，段ごとの更新は
 使わない．
 
-\LaTeX{} 2025-06-01より前の版では，\cs{leftmark}，\cs{rightmark}が\TeX{}のマーク
+\cs{leftmark}，\cs{rightmark}は，\LaTeX{} \mbox{2025-06-01}より前の版では\TeX{}のマーク
 （\cs{firstmark}，\cs{botmark}）を使う．このときは，ページ全体から集めたマークの最初と
 最後を\cs{firstmark}，\cs{botmark}の代わりにする（マークのないページでは，前のページの
 最後のマーク）．
@@ -1525,11 +1512,11 @@ evenendが解く問題の定義，解を作る手順の定式化，その性質�
 
 evenendは\pkg{gyoudori}（行取りのパッケージ）に依存しない．\pkg{gyoudori}を読み込まなくても，
 このマニュアルの機能はすべて使える．\pkg{gyoudori}を併用したときだけの記述には，本文で
-\gydep の印を付けた．印のない記述は，\pkg{gyoudori}の有無によらない．
+\gydep の印を付けた．印のない記述は，\pkg{gyoudori}の有無によらない．違いを表\ref{tab:gyoudori}に示す．
 %% 3列の表は1段のブロックに置く
 \ichidan
-\begin{center}
-  \small
+\begin{table}[t]
+  \centering\small
   \begin{tabular}{p{.3\linewidth}p{.3\linewidth}p{.3\linewidth}}
     \hline
     機能 & evenendだけ & \pkg{gyoudori}を併用すると \\
@@ -1548,14 +1535,16 @@ evenendは\pkg{gyoudori}（行取りのパッケージ）に依存しない．\p
       行取りし直す \\
     \hline
   \end{tabular}
-\end{center}
+  \caption{\pkg{gyoudori}を併用したときの違い}
+  \label{tab:gyoudori}
+\end{table}
 
 %% 表の後の2行は，1段のブロックのまま組む（3段に分けると細切れになる）
 \pkg{gyoudori}との組み合わせのテストは，\texttt{test/gy/}（\pkg{gyoudori}の
 \opt{float}オプションとの一括テスト）と，乱数による網羅テストの\pkg{gyoudori}ありの文書で
 行っている（\ref{sec:randtest}節）．
 
-\sandan
+\nidan
 \section{制限事項}
 
 \begin{itemize}
@@ -1583,8 +1572,8 @@ evenendは\pkg{gyoudori}（行取りのパッケージ）に依存しない．\p
     \LaTeX{}の組み方に戻す（警告を出す）．
   \item \pkg{jlreq}では，脚注と段内フロートや段抜きフロートが同じ段に入ると，\LaTeX{}が
     通常どおり組んだ段がわずかにはみ出すことがある（evenendを使わなくても起きる）．
-  \item 段の中の積み順のソケット（\texttt{build/column/outputbox}）のない\LaTeX{}
-    （2024-11-01など）では，\opt{footnote=column}で\LaTeX{}が通常どおり組む段は，下に段を
+  \item ソケット\texttt{build/column/outputbox}（段の中の積み順）のない\LaTeX{}
+    （\mbox{2024-11-01}など）では，\opt{footnote=column}で\LaTeX{}が通常どおり組む段は，下に段を
     またぐフロートがあっても，脚注をフロートの上に置く（その\LaTeX{}の積み順のまま）．
     \opt{spanfootnote=bottom}は，evenendが組み直す段（揃える段組）だけに効く．
 \end{itemize}
@@ -1594,18 +1583,29 @@ evenendは\pkg{gyoudori}（行取りのパッケージ）に依存しない．\p
 %% ファイル名が並ぶので，行末をそろえない
 {\raggedright
 \begin{description}
-  \item[\texttt{tex/lualatex/evenend/}] \texttt{evenend.sty}，\texttt{evenend.lua}
-  \item[\texttt{doc/lualatex/evenend/}] このマニュアル（\texttt{evenend-ja.tex}），
+  \item[\texttt{tex/}] \texttt{evenend.sty}，\texttt{evenend.lua}
+    （TEXMFツリーでは\texttt{tex/lualatex/evenend/}）
+  \item[\texttt{doc/}] このマニュアル（\texttt{evenend-ja.tex}），
     定式化と証明（\texttt{evenend-theory-ja.tex}），
-    組版の体裁（\texttt{evenend-typography-ja.tex}）と
+    組版の体裁（\texttt{evenend-typography-ja.tex}），
+    それぞれの英語版（\texttt{-ja}が\texttt{-en}のもの）と
     見本（\texttt{evenend-sample.tex}，\texttt{evenend-sample-column.tex}，
     \texttt{evenend-sample-switch.tex}，\texttt{evenend-sample-same.tex}，
     \texttt{evenend-sample-colsep.tex}，
     \texttt{evenend-sample-box.tex}，\texttt{evenend-sample-nest.tex}，
-    \texttt{evenend-sample-span.tex}，\texttt{evenend-sample-options.tex}）
+    \texttt{evenend-sample-span.tex}，\texttt{evenend-sample-options.tex}）と，それらを組んだPDF
+    （TEXMFツリーでは\texttt{doc/lualatex/evenend/}）
+  \item[\texttt{README.md}，\texttt{README-ja.md}] 概要（英語，日本語）
+  \item[\texttt{LICENSE}] ライセンス（MIT）
+\end{description}
+}
+
+GitHubのリポジトリ\href{https://github.com/yuw/texmf-evenend}{\texttt{yuw/texmf-evenend}}には，このほかに次のものがある．
+
+{\raggedright
+\begin{description}
   \item[\texttt{lean/}] 定式化の例，補題，命題の一部を，定理証明支援系Lean 4で確かめる
     ファイル（\texttt{check.sh}でまとめて確かめる）
-  \item[\texttt{LICENSE}] ライセンス（MIT）
   \item[\texttt{test/}] テスト文書と補助スクリプト（\texttt{run.sh}，\texttt{suite.sh}，
     \texttt{colbottoms.py}，\texttt{fuzz.sh}，\texttt{fuzzswitch.sh}，
     \texttt{blockcheck.py}，\texttt{gridcheck.py}，\texttt{fnfloat.sh}，
@@ -1621,7 +1621,7 @@ evenendは\pkg{gyoudori}（行取りのパッケージ）に依存しない．\p
 }
 
 このマニュアルを組むには，先に見本を組む．
-\begin{verbatim}
+\begin{code}
 lualatex evenend-sample.tex
 lualatex evenend-sample-column.tex
 lualatex evenend-sample-switch.tex
@@ -1633,19 +1633,19 @@ lualatex evenend-sample-span.tex
 lualatex evenend-sample-options.tex
 lualatex evenend-ja.tex
 lualatex evenend-ja.tex
-\end{verbatim}
+\end{code}
 定式化と証明の文書は，見本を使わない．
-\begin{verbatim}
+\begin{code}
 lualatex evenend-theory-ja.tex
 lualatex evenend-theory-ja.tex
-\end{verbatim}
+\end{code}
 組版の体裁の文書は，見本を貼り込むので，見本の後に組む．
-\begin{verbatim}
+\begin{code}
 lualatex evenend-typography-ja.tex
 lualatex evenend-typography-ja.tex
-\end{verbatim}
+\end{code}
 
-\sandan
+\nidan
 \section{乱数による網羅テスト}\label{sec:randtest}
 
 \texttt{test/rand/}の\texttt{gen.py}は，乱数で文書を作る．クラス（\pkg{jlreq}，
@@ -1676,11 +1676,11 @@ lualatex evenend-typography-ja.tex
 200001から，300001から，400001から）の3400件で，\texttt{std.sh}で流す（前に落ちた番号
 （\texttt{failed.txt}）を先に流す）．番号で入る要素が違うので，1から3400のように続けて流すと
 追加の要素が試されない．
-\begin{verbatim}
+\begin{code}
 cd test/rand
 ./std.sh result.txt
 ./summary.py result.txt
-\end{verbatim}
+\end{code}
 標準の3400件で，制限事項にあたるもの以外の問題はなかった．回帰試験の全部（この試験，
 \texttt{suite.sh}，\texttt{fixed.sh}）は\texttt{test/all.sh}で流せる．速く確実に流すための
 覚え書きは\texttt{test/NOTES.md}にある．

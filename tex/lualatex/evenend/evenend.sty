@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
-\ProvidesPackage{evenend}[2026/11/27 v20261127.0 Balance the last page of multi-column text (LuaLaTeX) by Yuwsuke Kieda]
+\ProvidesPackage{evenend}[2026/12/09 v20261209.0 Balance the last page of multi-column text (LuaLaTeX) by Yuwsuke Kieda]
 
 \ifdefined\directlua\else
   \PackageError{evenend}{LuaLaTeX is required}{}
@@ -1066,9 +1066,19 @@
   \fi}
 %% ページの本文を組み直して出力する．入り切らない本文は次のページへ送り返す
 \def\evenend@fullship{%
+  %% 段数の切り換え（\evenend@switchout）がフラグを立ててから強制改段が届くまでの間に，
+  %% 満杯になったページのふつうの出力が来ることがある（最後の行で版面を超えたことが，
+  %% 強制改段のペナルティで初めて分かる）．そのページは切り換えの場面ではないので，
+  %% 持ち越されたフロートを取り込まず，ふつうのページとして組み直す
+  \let\evenend@reswitch\relax
+  \ifevenend@lastcol\else \ifevenend@switch
+    \global\evenend@switchfalse
+    \def\evenend@reswitch{\global\evenend@switchtrue}%
+  \fi \fi
   \global\evenend@fixedtrue
   \evenend@balance
   \global\evenend@fixedfalse
+  \evenend@reswitch
   \ifnum\evenend@status>\z@
     \evenend@makerow
     \evenend@takefn
@@ -1346,6 +1356,7 @@
       \global\@testtrue
     \else
       \evenend@spanconflicts#1%
+      \evenend@spanroom#1%
       \@tempcnta\count#1\relax
       \@tempcntb\@tempcnta \divide\@tempcntb\tw@
       \ifodd\@tempcntb \ifevenend@conft \advance\@tempcnta-\tw@ \fi \fi
@@ -1361,6 +1372,29 @@
         \xdef\evenend@spanrestore{\global\count\number#1=\the\count#1\relax}%
         \global\count#1\@tempcnta
       \fi
+    \fi
+  \fi}
+%% またがる段に本文の入る高さが残るか．段をまたぐフロートは位置の指定に!を付けて
+%% 置くので，LaTeXは本文の最小の高さ（\textfraction）を見ない．右の段には場所取りを
+%% 無条件に置くので，ページの途中から始まる段組や表題の下のように段が低いと，
+%% 図を置いた残りに本文（見出しとそれに続く行）が入らず，本文が次の段へ送られ，
+%% 場所取りのある段で本文があふれて図に重なる．段が版面の高さより低いときは，
+%% フロートと\textfloatsepを除いた残りがblockminより小さければ，この段には置かず
+%% 持ち越す．いまの段に置くとき（\@addtocurcol）に，段にまだblockminより少ししか
+%% 載っていなければ（見出しだけのことが多く，続きの行と分けられない），その分も
+%% 残りに入るかを見る．段が版面の高さいっぱいのときは，これより高い段は来ないので
+%% 調べない
+\newif\ifevenend@incurcol
+\def\evenend@spanroom#1{%
+  \ifdim\dimexpr\@colht+\evenend@pagefnspace\relax<\textheight
+    \@tempdima\dimexpr\@colht-\ht#1-\dp#1-\textfloatsep\relax
+    \ifevenend@incurcol
+      \ifdim\@pageht<\dimexpr\evenend@blockmin\relax
+        \@tempdima\dimexpr\@colroom-\@pageht-\ht#1-\dp#1-\textfloatsep\relax
+      \fi
+    \fi
+    \ifdim\@tempdima<\dimexpr\evenend@blockmin\relax
+      \global\evenend@confttrue \global\evenend@confbtrue
     \fi
   \fi}
 \newif\ifevenend@conft
@@ -1393,7 +1427,8 @@
   \def\@startcolumn{\evenend@startcolumn\evenend@extraroom}%
   %% 位置の指定を一時的に外したときは，置き終えたら戻す
   \let\evenend@orig@addtocurcol\@addtocurcol
-  \def\@addtocurcol{\evenend@orig@addtocurcol
+  \def\@addtocurcol{\global\evenend@incurcoltrue \evenend@orig@addtocurcol
+    \global\evenend@incurcolfalse
     \evenend@spanrestore\global\let\evenend@spanrestore\relax}%
   \let\evenend@orig@addtonextcol\@addtonextcol
   \def\@addtonextcol{\evenend@orig@addtonextcol
