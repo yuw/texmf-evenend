@@ -1,0 +1,17 @@
+%% 1段の本文の途中でmulticols環境を始める．その前に宣言したフロートが持ち越されていて，
+%% 本文と一緒にはページに入らない：次のページの上のフロートだけのブロックの直下に段組を置く
+%% （v20261209.1より前の版では，段組の前のアキが前のページの残りの高さ（168pt）になり，
+%% 段組が3ページ目と4ページ目に分かれた）
+\documentclass[paper=a4,fontsize=10pt]{jlreq}
+\usepackage[columns=1]{evenend}
+\newcommand\para{The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog.\par}
+\newcommand\zu[1]{\begin{figure}[tbp]\centering\rule{.5\linewidth}{#1}\caption{figure}\end{figure}}
+\begin{document}
+\zu{150pt}
+\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para\para
+\zu{180pt}
+\zu{120pt}
+\begin{multicols}{2}
+\para\para\para\para\para\para
+\end{multicols}
+\end{document}

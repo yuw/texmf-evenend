@@ -97,7 +97,7 @@
 \title{\pkg{evenend}\\[.5\baselineskip]
   \large Balancing the columns on the last page of multi-column text}
 \author{Yuwsuke Kieda}
-\date{v20261209.0}
+\date{v20261209.1}
 
 \begin{document}
 \maketitle
@@ -1864,6 +1864,10 @@ the exhaustive random tests (section~\ref{sec:randtest}).
   \item With \pkg{jlreq}, when a footnote and a column float or a full-width float are
     in the same column, a column that \LaTeX{} builds as usual may be slightly
     overfull (this happens without evenend, too).
+  \item When a float is declared just after a heading (before the first paragraph),
+    with \opt{footnote=column} the footnotes of that column may come out in the next
+    column (\LaTeX{} puts the footnotes back after the heading; this happens without
+    evenend, too). Declare the float inside a paragraph or before the heading.
   \item In \LaTeX{} releases without the socket \texttt{build/column/outputbox} (the
     stacking order in a column), such as \mbox{2024-11-01}, in a column that \LaTeX{}
     builds as usual with \opt{footnote=column}, the footnotes are placed above the

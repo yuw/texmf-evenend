@@ -13,7 +13,7 @@ evenendはCTANに未登録である（2026-12-08に`https://ctan.org/pkg/evenend
 | 欄 | 内容 |
 |---|---|
 | Name of your contribution | `evenend` |
-| Version | 20261209.0（`evenend.sty`の`\ProvidesPackage`の`v20261209.0`，READMEの版と同じ．`tools/ctan/mkctan.sh`が一致を確かめる） |
+| Version | 20261209.1（`evenend.sty`の`\ProvidesPackage`の`v20261209.1`，READMEの版と同じ．`tools/ctan/mkctan.sh`が一致を確かめる） |
 | Maintainer | Yuwsuke Kieda |
 | Your email | （申込書にだけ入力する．CTANは公開しない） |
 | Summary | Balance the columns on the last page of multi-column text (LuaLaTeX) |

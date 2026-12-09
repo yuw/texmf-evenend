@@ -43,30 +43,30 @@ def Fits (A : Nat) (t : List Item) : Prop := A + S.ht t + G S t ≤ h
 instance (A : Nat) (t : List Item) : Decidable (Fits S h A t) := by
   unfold Fits; infer_instance
 
-/-- 途中の段の切り出し（手順1から4）．高さ`c`で切り，入り切らなければ超えた分だけ`c`を
+/-- 手順4の，高さを小さくするくり返し．高さ`c`で切り，入り切らなければ超えた分だけ`c`を
 小さくしてやり直す．`fuel`は回数の上限．
 返すのは（段の本文，残りの本文，`\vsplit`の回数）． -/
-def fillCol (A : Nat) :
+def shrink (A : Nat) :
     Nat → Nat → List Item → Option (List Item × List Item × Nat)
   | 0, _, _ => none
   | fuel + 1, c, rest =>
     let p := S.split c rest
     if Fits S h A p.1 then some (p.1, p.2, 1)
     else
-      match fillCol A fuel (c - (A + S.ht p.1 + G S p.1 - h)) rest with
+      match shrink A fuel (c - (A + S.ht p.1 + G S p.1 - h)) rest with
       | none => none
       | some (t, r, n) => some (t, r, n + 1)
 
-theorem fillCol_spec (A : Nat) :
+theorem shrink_spec (A : Nat) :
     ∀ (fuel c : Nat) (rest t r : List Item) (n : Nat),
-      fillCol S h A fuel c rest = some (t, r, n) →
+      shrink S h A fuel c rest = some (t, r, n) →
       keep S (t ++ r) = keep S rest ∧ Fits S h A t ∧ n ≤ fuel := by
   intro fuel
   induction fuel with
-  | zero => intro c rest t r n hf; simp [fillCol] at hf
+  | zero => intro c rest t r n hf; simp [shrink] at hf
   | succ k ih =>
     intro c rest t r n hf
-    unfold fillCol at hf
+    unfold shrink at hf
     simp only at hf
     split at hf
     · rename_i hfit
@@ -80,6 +80,99 @@ theorem fillCol_spec (A : Nat) :
         obtain ⟨rfl, rfl, rfl⟩ := hf
         have := ih _ rest t' r' n' heq
         exact ⟨this.1, this.2.1, by omega⟩
+
+/-- 広げ直しを止める幅（実装では4pt．下の性質は，この値に依らない）． -/
+def widenGap : Nat := 4 * 65536
+
+/-- 手順4の広げ直し．高さ`lo`で切ると入り切り，高さ`hi`で切ると入り切らないとき，その間を
+二分法で狭める．中点で切って入り切れば下端を，入り切らなければ上端を中点に移す．幅が
+`widenGap`以下になるか，`fuel`回で止める．
+返すのは（下端，`\vsplit`の回数）． -/
+def widen (A : Nat) : Nat → Nat → Nat → List Item → Nat × Nat
+  | 0, lo, _, _ => (lo, 0)
+  | fuel + 1, lo, hi, rest =>
+    if hi - lo ≤ widenGap then (lo, 0)
+    else if Fits S h A (S.split ((lo + hi) / 2) rest).1 then
+      ((widen A fuel ((lo + hi) / 2) hi rest).1, (widen A fuel ((lo + hi) / 2) hi rest).2 + 1)
+    else
+      ((widen A fuel lo ((lo + hi) / 2) rest).1, (widen A fuel lo ((lo + hi) / 2) rest).2 + 1)
+
+/-- 広げ直しが返す高さで切ると入り切る．その高さは初めの下端より低くない（本文を減らさない）．
+`\vsplit`の回数は高々`fuel`．入り切るかどうかが高さについて単調であることは仮定しない． -/
+theorem widen_spec (A : Nat) :
+    ∀ (fuel lo hi : Nat) (rest : List Item),
+      Fits S h A (S.split lo rest).1 →
+      Fits S h A (S.split (widen S h A fuel lo hi rest).1 rest).1 ∧
+      lo ≤ (widen S h A fuel lo hi rest).1 ∧ (widen S h A fuel lo hi rest).2 ≤ fuel := by
+  intro fuel
+  induction fuel with
+  | zero => intro lo hi rest hlo; simp [widen, hlo]
+  | succ k ih =>
+    intro lo hi rest hlo
+    unfold widen
+    split
+    · exact ⟨hlo, Nat.le_refl _, Nat.zero_le _⟩
+    · rename_i hgap
+      split
+      · rename_i hm
+        have := ih ((lo + hi) / 2) hi rest hm
+        refine ⟨this.1, ?_, by have := this.2.2; omega⟩
+        have := this.2.1
+        omega
+      · have := ih lo ((lo + hi) / 2) rest hlo
+        exact ⟨this.1, this.2.1, by have := this.2.2; omega⟩
+
+/- `w`は，広げ直し（手順5）を使うかどうか．命題の手順は，初めは使わずに探し，揃わない配分に
+なったときにだけ，使って探し直す（Balance.leanの`balanceW`）． -/
+variable (w : Bool)
+
+/-- 途中の段の切り出し（手順1から5）．高さ`c`で切り，入り切らなければ，超えた分だけ`c`を
+小さくして切り直す．それで入り切れば，`w`のときは，小さくした高さと元の高さの間で広げ直し
+（高々6回），広げた高さで切って段を確定する．`w`でなければ，小さくした高さのまま確定する．
+入り切らなければ，超えた分だけ小さくするくり返しを続ける．
+返すのは（段の本文，残りの本文，`\vsplit`の回数）． -/
+def fillCol (A c : Nat) (rest : List Item) : Option (List Item × List Item × Nat) :=
+  if Fits S h A (S.split c rest).1 then some ((S.split c rest).1, (S.split c rest).2, 1)
+  else if Fits S h A (S.split (c - (A + S.ht (S.split c rest).1 + G S (S.split c rest).1 - h)) rest).1 then
+    some ((S.split (widen S h A (if w then 6 else 0) (c - (A + S.ht (S.split c rest).1 + G S (S.split c rest).1 - h)) c rest).1 rest).1,
+      (S.split (widen S h A (if w then 6 else 0) (c - (A + S.ht (S.split c rest).1 + G S (S.split c rest).1 - h)) c rest).1 rest).2,
+      (widen S h A (if w then 6 else 0) (c - (A + S.ht (S.split c rest).1 + G S (S.split c rest).1 - h)) c rest).2
+        + (if w then 3 else 2))
+  else
+    match shrink S h A 8
+        (c - (A + S.ht (S.split c rest).1 + G S (S.split c rest).1 - h)
+          - (A + S.ht (S.split (c - (A + S.ht (S.split c rest).1 + G S (S.split c rest).1 - h)) rest).1
+              + G S (S.split (c - (A + S.ht (S.split c rest).1 + G S (S.split c rest).1 - h)) rest).1 - h))
+        rest with
+    | none => none
+    | some (t, r, n) => some (t, r, n + 2)
+
+/-- 途中の段の切り出しが返す段は入り切り，捨てられる要素のほかは何も失わない．`\vsplit`の回数は
+高々10（広げ直すとき1+1+6+1，広げ直さずに2回目で確定するとき2，くり返すとき2+8）． -/
+theorem fillCol_spec (A c : Nat) (rest t r : List Item) (n : Nat)
+    (hf : fillCol S h w A c rest = some (t, r, n)) :
+    keep S (t ++ r) = keep S rest ∧ Fits S h A t ∧ n ≤ 10 := by
+  unfold fillCol at hf
+  split at hf
+  · rename_i hfit
+    simp only [Option.some.injEq, Prod.mk.injEq] at hf
+    obtain ⟨rfl, rfl, rfl⟩ := hf
+    exact ⟨S.split_keep c rest, hfit, by omega⟩
+  · split at hf
+    · rename_i hfit
+      simp only [Option.some.injEq, Prod.mk.injEq] at hf
+      obtain ⟨rfl, rfl, rfl⟩ := hf
+      have hw := widen_spec S h A (if w then 6 else 0) _ c rest hfit
+      refine ⟨S.split_keep _ rest, hw.1, ?_⟩
+      have := hw.2.2
+      cases w <;> simp at this ⊢ <;> omega
+    · split at hf
+      · simp at hf
+      · rename_i t' r' n' heq
+        simp only [Option.some.injEq, Prod.mk.injEq] at hf
+        obtain ⟨rfl, rfl, rfl⟩ := hf
+        have := shrink_spec S h A 8 _ rest t' r' n' heq
+        exact ⟨this.1, this.2.1, by have := this.2.2; omega⟩
 
 /-- 段ごとに入り切る：フロートの高さの並び`As`と段の並び`cols`が同じ長さで，対応する段の
 本文がどれも高さ`h`に入り切る． -/
@@ -96,7 +189,7 @@ def fill (c0 : Nat → List Item → Nat) :
   | [], _ => none
   | [a], rest => if Fits S h a rest then some ([rest], 0) else none
   | a :: a' :: as, rest =>
-    match fillCol S h a 10 (c0 a rest) rest with
+    match fillCol S h w a (c0 a rest) rest with
     | none => none
     | some (t, r, n) =>
       match fill c0 (a' :: as) r with
@@ -110,7 +203,7 @@ def fill (c0 : Nat → List Item → Nat) :
 `\vsplit`の回数は高々`10(N - 1)`である． -/
 theorem fill_spec (c0 : Nat → List Item → Nat) :
     ∀ (As : List Nat) (rest : List Item) (cols : List (List Item)) (m : Nat),
-      fill S h c0 As rest = some (cols, m) →
+      fill S h w c0 As rest = some (cols, m) →
       keep S cols.flatten = keep S rest ∧
       AllFit S h As cols ∧ m ≤ 10 * (As.length - 1) := by
   intro As
@@ -138,7 +231,7 @@ theorem fill_spec (c0 : Nat → List Item → Nat) :
         · rename_i cols' m' hrest
           simp only [Option.some.injEq, Prod.mk.injEq] at hf
           obtain ⟨rfl, rfl⟩ := hf
-          have hc := fillCol_spec S h a 10 (c0 a rest) rest t r n hcol
+          have hc := fillCol_spec S h w a (c0 a rest) rest t r n hcol
           have hr := ih r cols' m' hrest
           refine ⟨?_, AllFit.cons hc.2.1 hr.2.1, ?_⟩
           · rw [List.flatten_cons, keep_append, hr.1, ← keep_append]
@@ -175,9 +268,9 @@ theorem notesOf_flatten (cs : List (List Item)) :
 置かれる．各段の本文に参照位置のある脚注を段の順につなぐと，本文全体の脚注の並びになる． -/
 theorem fill_notes (c0 : Nat → List Item → Nat) (As : List Nat) (rest : List Item)
     (cols : List (List Item)) (m : Nat)
-    (hf : fill S h c0 As rest = some (cols, m)) :
+    (hf : fill S h w c0 As rest = some (cols, m)) :
     cols.flatMap (notesOf S) = notesOf S rest := by
-  have hs := fill_spec S h c0 As rest cols m hf
+  have hs := fill_spec S h w c0 As rest cols m hf
   rw [← notesOf_flatten, ← notesOf_keep, hs.1, notesOf_keep]
 
 /-- (P3)，footnote=page：段の高さ`h`を，版面の高さ`Hfull`からページの脚注の領域`Ψ`を引いた

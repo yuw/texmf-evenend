@@ -87,7 +87,7 @@
 \title{Formalization of \pkg{evenend}\\[.5\baselineskip]
   \large Requirements of macrotypography, problem, procedure, proofs}
 \author{Yuwsuke Kieda}
-\date{v20261209.0}
+\date{v20261209.1}
 
 \begin{document}
 %% The first page starts in three columns below the title
@@ -814,8 +814,15 @@ the remaining main text (Figure~\ref{fig:formal-fill}).
     \TeX{}. \cs{vsplit} chooses the best break not exceeding $c$. Let this be $T_i$.
   \item Recompute $G_i$ from the footnotes whose references are in $T_i$. If
     $|F_i|+|T_i|+G_i\le h$, the column is settled.
-  \item If it is exceeded, make $c$ smaller by the excess and start again from step 2. If
-    it does not fit after 10 repetitions, fail.
+  \item If it is exceeded, make $c$ smaller by the excess, to $c'$, and start again from
+    step 2. If it is still exceeded, repeat making the height smaller by the excess. If it
+    does not fit when \cs{vsplit} has been used 10 times, fail.
+  \item \kyocho{Widening}. Done only in the renewed search of step 4 of
+    Proposition~\ref{prop:main} (the procedure is then written $\mathrm{Fill}^{+}$). If
+    step 3 holds the first time step 4 is done (at the height $c'$), narrow the
+    interval between $c'$ and $c$ by bisection. Split off at the midpoint; if step 3 holds,
+    move the lower end to the midpoint, otherwise the upper end. Stop after 6 repetitions
+    or when the width is 4pt or less, split off at the lower end and settle the column.
 \end{enumerate}
 Finally, let all of the remaining main text be $T_N$. If $U_N\le h$ and no forced column
 break remains in $T_N$, return the layout. Otherwise fail.
@@ -823,11 +830,17 @@ break remains in $T_N$, return the layout. Otherwise fail.
 \begin{multicols}{2}
 \begin{shoumei}
 \kyocho{Termination}. For each of the columns $1$ to $N-1$, steps 2 to 4 are repeated at
-most 10 times. Each repetition uses \cs{vsplit} once, so \cs{vsplit} is used at most
-$10(N-1)$ times.
+most 10 times, and each repetition uses \cs{vsplit} once. In $\mathrm{Fill}^{+}$, step 5
+is reached only when
+step 3 holds at the second split; from there the bisection uses \cs{vsplit} at most
+6 times and settling the column once, which is at most $1+1+6+1=9$ uses. In either case a
+column uses \cs{vsplit} at most 10 times, so \cs{vsplit} is used at most $10(N-1)$ times.
 
 \kyocho{(P1)}. A column $i<N$ is settled only when $|F_i|+|T_i|+G_i\le h$ has been confirmed
-in step 3. For column $N$, $U_N\le h$ is confirmed at the end. $|F_i|$ is determined by $s$
+in step 3. This is also true of a column settled in step 5. The lower end of the bisection
+is $c'$ at first and afterwards a midpoint at which step 3 held, so it is always a height
+at which step 3 has been confirmed. \cs{vsplit} returns the same break for the same main
+text and the same height, so $T_i$ split off at the lower end satisfies step 3. For column $N$, $U_N\le h$ is confirmed at the end. $|F_i|$ is determined by $s$
 alone. Splitting off the later columns uses only the remaining main text, so $T_i$ of a
 settled column does not change, and neither do $|T_i|$ and $G_i$. Therefore $U_i\le h$ in
 every column of the returned layout.
@@ -856,21 +869,24 @@ width at the bottom of the text area.
 
 Figure~\ref{fig:formal-fill} shows how column $i$ is split off. At first the main text is
 split off up to the height $c$ without allowing for footnotes. If the text split off
-contains a reference to a footnote (\textdagger), $h$ is exceeded by the footnote. $c$ is
-made smaller by the excess and the split is done again; when $|F_i|+|T_i|+G_i\le h$, the
-column is settled. The lines that were not split off go to the next column.
+contains a reference to a footnote (\textdagger), $h$ is exceeded by the footnote. With
+$c$ made smaller by the excess, to $c'$, the new split satisfies $|F_i|+|T_i|+G_i\le h$.
+$\mathrm{Fill}$ settles the column here. But if the line with the reference is below $c'$,
+lines before it also go to the next column. $\mathrm{Fill}^{+}$ narrows the interval
+between $c'$ and $c$ by bisection, and splits the column again and settles it at the
+greatest height, among those examined, at which step 3 holds. In the figure only the line with the reference goes to the next column.
 
 \begin{figure}[tbp]
   \centering
   \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
       txt/.style={fill=black!18},fl/.style={fill=black!45}]
-    \draw[densely dashed] (-8,0) -- (136,0);
+    \draw[densely dashed] (-8,0) -- (186,0);
     \draw[<->] (-5,0) -- node[lab,left] {$h$} (-5,50);
     %% steps 1 and 2
     \fill[fl] (0,42) rectangle (28,50);
     \node[lab,text=white] at (14,46) {float};
     \foreach \i in {0,...,9} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
-    \node[lab] at (29.6,17.2) {\textdagger};
+    \node[lab] at (29.6,7.7) {\textdagger};
     \draw[|-|] (34,50) -- node[lab,right] {$|F_i|$} (34,42);
     \draw[|-|] (34,42) -- node[lab,right] {$c$} (34,0);
     \node[lab,below,align=center] at (14,-11) {steps 1, 2: split off with \cs{vsplit}\\up to $c=h-|F_i|-G$};
@@ -879,7 +895,7 @@ column is settled. The lines that were not split off go to the next column.
     \begin{scope}[xshift=46.8mm]
       \fill[fl] (0,42) rectangle (28,50);
       \foreach \i in {0,...,9} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
-      \node[lab] at (29.6,17.2) {\textdagger};
+      \node[lab] at (29.6,7.7) {\textdagger};
       \draw (0,-2) -- (9,-2);
       \fill[txt] (0,-5.6) rectangle (28,-4);
       \fill[txt] (0,-9) rectangle (16,-7.4);
@@ -893,13 +909,15 @@ column is settled. The lines that were not split off go to the next column.
     \begin{scope}[xshift=93.6mm]
       \fill[fl] (0,42) rectangle (28,50);
       \foreach \i in {0,...,6} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
-      \node[lab] at (29.6,17.2) {\textdagger};
-      \draw (0,9) -- (9,9);
-      \fill[txt] (0,5.4) rectangle (28,7);
-      \fill[txt] (0,2) rectangle (16,3.6);
       \draw[|-|] (34,42) -- node[lab,right] {$c'$} (34,12);
-      \draw[|-|] (34,12) -- node[lab,right] {$G_i$} (34,0);
-      \node[lab,below,align=center] at (14,-11) {step 4: with $c$ made smaller,\\the new split fits};
+      \node[lab,below,align=center] at (14,-11) {step 4: with $c$ made smaller\\to $c'$, the new split fits};
+    \end{scope}
+    \draw[->] (146,25) -- (153,25);
+    %% step 5
+    \begin{scope}[xshift=140.4mm]
+      \fill[fl] (0,42) rectangle (28,50);
+      \foreach \i in {0,...,7} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
+      \node[lab,below,align=center] at (14,-11) {step 5 ($\mathrm{Fill}^{+}$): widened\\between $c'$ and $c$, and settled};
     \end{scope}
   \end{tikzpicture}
   \caption{Splitting off column $i$ in the greedy split $\mathrm{Fill}$ (Lemma~\ref{lem:fill})}
@@ -910,7 +928,9 @@ column is settled. The lines that were not split off go to the next column.
 $\mathrm{Fill}$ is greedy and puts as much as possible into the earlier columns. Even when
 there is a layout that fits in $h$, $\mathrm{Fill}(s,h)$ may fail. Also, whether
 $\mathrm{Fill}(s,h)$ succeeds is not necessarily monotone in $h$, because the column into
-which a footnote goes changes when the breaks change.
+which a footnote goes changes when the breaks change. The same is true of
+$\mathrm{Fill}^{+}$. The height that step 5 takes is the greatest among those examined at
+which step 3 holds, not necessarily the greatest height at which it holds.
 \end{stmt}
 
 \begin{stmt}[minimum height for each assignment]{Lemma}\label{lem:minh}
@@ -1034,6 +1054,11 @@ are not claimed (Remark~\ref{rem:noproof}).
     If the division is misaligned, raise $h$ from $h^*$ by 1pt at a time and redo
     $\mathrm{Fill}(s^*,h)$, and adopt the first $h$ at which the division is no longer
     misaligned. If none is found up to $H$, keep the original layout.
+    \kyocho{Renewed search}: if the division was misaligned, furthermore redo steps 1 to
+    here with $\mathrm{Fill}^{+}$ (step 5 of Lemma~\ref{lem:fill}) in place of
+    $\mathrm{Fill}$. If this gives a layout that is not misaligned and whose height is
+    lower than the $h$ adopted above (or of any height, if none was found above), replace
+    the layout with it.
   \item \kyocho{Build the columns}. Let $\beta=\max_i v_i$. If there is a text-only column
     and the other columns can be brought to $\beta_T$ by shrinking glue, let
     $\beta=\beta_T$ (the text-only columns are the reference). Stack each column in the
@@ -1111,15 +1136,19 @@ are not claimed (Remark~\ref{rem:noproof}).
 \kyocho{Termination}. There are at most 257 candidates in step 1. Step 2 ends, for each
 candidate, with the number of uses of $\mathrm{Fill}$ given in Lemma~\ref{lem:minh}. Step 4
 only raises $h$ by 1pt at a time up to $H$, so it ends with at most $(H-h^*)/1\,\mathrm{pt}$
-uses of $\mathrm{Fill}$. Steps 3 and 5 do not use $\mathrm{Fill}$. Step 6 returns to step 1
+uses of $\mathrm{Fill}$. The renewed search only does steps 1 to 4 once more with
+$\mathrm{Fill}^{+}$. Steps 3 and 5 do not use $\mathrm{Fill}$. Step 6 returns to step 1
 at most twice, so the whole ends in at most three rounds. $\mathrm{Fill}$ itself stops after
 at most $10(N-1)$ uses of \cs{vsplit}, by Lemma~\ref{lem:fill}.
 
 \kyocho{(i)}. A layout is returned only when a candidate has been chosen in step 3. The
 layout returned then is either the one returned by $\mathrm{Fill}(s^*,h^*)$ or the one
-returned by $\mathrm{Fill}(s^*,h)$ ($h^*<h\le H$) in step 4. $h^*=h(s^*)\le H$ by
+returned by $\mathrm{Fill}(s^*,h)$ ($h^*<h\le H$) in step 4. When it has been replaced
+with the layout of the renewed search, it is one returned by $\mathrm{Fill}^{+}$ for some
+candidate $s$ and some $h\le H$. $h^*=h(s^*)\le H$ by
 Lemma~\ref{lem:minh}. Step 5 changes neither the breaks nor the assignment. Hence, by
-Lemma~\ref{lem:fill}, the layout satisfies (P1) to (P3) for that $h$. After the conditions
+Lemma~\ref{lem:fill} (which also holds for $\mathrm{Fill}^{+}$), the layout satisfies (P1)
+to (P3) for that $h$. After the conditions
 have been relaxed in step 6, the same holds for the required height defined with the
 relaxed $G_i$.
 
@@ -1489,9 +1518,16 @@ implementation: the correspondence between the symbols and the concepts of \TeX{
 (Section~\ref{sec:lean}), and the comparison of the model with the implementation
 (Section~\ref{sec:model-check}).
 
-%% Tuning: Figure 14 is placed before the heading of Section 9 so that it goes to the top of
-%% the page of Section 9
-\begin{figure}[tbp]
+
+%% Tuning: if two lines of text fit after the heading, the columns start on that page (with a
+%% larger value, when the rest after the heading is not enough, the heading alone is left at
+%% the bottom of the page)
+\premulticols=2\baselineskip
+\begin{multicols}{2}[\section{Correspondence with the concepts of \TeX{}}\label{sec:formal-tex}]
+%% Tuning: Figure 14 is declared at the beginning of Section 9 as a figure spanning the
+%% columns, so that the heading of Section 9 follows on the page of Section 8 and the figure
+%% goes to the top of the next page
+\begin{figure*}[t]
   \centering
   \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
       txt/.style={fill=black!18},fl/.style={fill=black!45}]
@@ -1546,13 +1582,7 @@ implementation: the correspondence between the symbols and the concepts of \TeX{
   \end{tikzpicture}
   \caption{Correspondence between the concepts of \TeX{} and the material}
   \label{fig:formal-tex}
-\end{figure}
-
-%% Tuning: if two lines of text fit after the heading, the columns start on that page (with a
-%% larger value, when the rest after the heading is not enough, the heading alone is left at
-%% the bottom of the page)
-\premulticols=2\baselineskip
-\begin{multicols}{2}[\section{Correspondence with the concepts of \TeX{}}\label{sec:formal-tex}]
+\end{figure*}
 We summarize which concepts of \TeX{} the symbols of this document correspond to. In the
 columns of \LaTeX{}, the page builder of \TeX{} calls the output routine (\cs{output}) for
 each column. The page builder puts the part of the main vertical list up to the page break
@@ -1686,7 +1716,7 @@ right of the arrow) and how it is treated in the model.
 \taiou{Remark~\ref{rem:minh}}{the last \texttt{example} of \texttt{MinH.lean}}
   When it succeeds ``at 3 and at 50 or more'', the procedure returns 50. An example that is
   not the minimum.
-\taiou{Lemma~\ref{lem:fill} (termination, (P1), (P2))}{\texttt{Fill.lean}: \texttt{fillCol\_spec}, \texttt{fill\_spec}}
+\taiou{Lemma~\ref{lem:fill} (termination, (P1), (P2))}{\texttt{Fill.lean}: \texttt{shrink\_spec}, \texttt{widen\_spec}, \texttt{fillCol\_spec}, \texttt{fill\_spec}}
   \cs{vsplit} is an arbitrary function that ``divides the main text into a front and a back
   part and, apart from discardable elements, neither changes the order nor loses
   anything''. When the main texts of the columns are joined in order, the result is, apart
@@ -1732,9 +1762,11 @@ right of the arrow) and how it is treated in the model.
 \taiou{Step 6 of Proposition~\ref{prop:main}}{\texttt{Select.lean}: \texttt{relax\_spec}, \texttt{relax\_none}}
   The result is the result of one of the three attempts. ``Cannot be balanced'' only when
   all three fail.
-\taiou{The whole procedure of Proposition~\ref{prop:main} and (i)}{\texttt{Balance.lean}: \texttt{balance\_spec}, \texttt{balance\_isSome}, \texttt{procedure\_spec}, \texttt{procedure\_none}}
+\taiou{The whole procedure of Proposition~\ref{prop:main} and (i)}{\texttt{Balance.lean}: \texttt{balance\_spec}, \texttt{balance\_isSome}, \texttt{balanceW\_spec}, \texttt{balanceW\_none}, \texttt{procedure\_spec}, \texttt{procedure\_none}}
   Steps 1 to 6 are joined into one function. The layout returned is the result of
-  $\mathrm{Fill}$ with the $s$ of one of the candidates and some $h\le H$. The answer is
+  $\mathrm{Fill}$ or $\mathrm{Fill}^{+}$ with the $s$ of one of the candidates and some
+  $h\le H$ (the rule for adopting the layout of the renewed search is an arbitrary
+  predicate). The answer is
   ``cannot be balanced'' only when, with every relaxation, no candidate fits in $H$.
 \taiou{(i) of Proposition~\ref{prop:main}}{\texttt{Whole.lean}: \texttt{whole\_spec}, \texttt{whole\_none}}
   The procedure of \texttt{Fill.lean} is substituted for $\mathrm{Fill}$ in the whole
@@ -1898,6 +1930,15 @@ test documents. This one sees the inputs of its range without omission.
     assumption was changed to ``apart from discardable elements, neither the order is
     changed nor anything lost'', and the proof of Lemma~\ref{lem:fill} and the Lean
     theorems were corrected.
+  \item At first the procedure of Lemma~\ref{lem:fill} only made $c$ smaller by the excess
+    and split again. Setting a document showed that, when a line late in a column has a
+    tall footnote, lines before it also go to the next column, and the third of three
+    columns may be left empty. Step 5 was added; but when it was always used, some pages
+    in the random tests got a worse division than before. So it is used only in a renewed
+    search, when the division is misaligned (step 4 of Proposition~\ref{prop:main}), and
+    the procedure and the theorems in Lean were changed accordingly. The conclusions of
+    the lemma and the proposition and the bound on the number of uses of \cs{vsplit} are
+    unchanged.
   \item Every time a box is built, \LuaTeX-ja inserts a whatsit for the writing direction
     at the head of the list or moves it to the head. Since it is not main text, the check
     of \cs{vsplit} disregards the positions of whatsits and the insertion and removal of

@@ -93,13 +93,13 @@ open Evenend.Fill Evenend.Layout in
 /-- 補題「貪欲な分割」を，行だけが並ぶ本文に当てはめる：Fillが返した各段の行をつなぐと元の
 本文になり（行は失われず，順も変わらない），どの段も高さ`h`に入り切る． -/
 theorem fill_lines {Note : Type} (τ b ls : Nat) (notes : Line → List Note)
-    (noteHt : List Note → Nat) (cut : Nat → List Line → Nat) (h : Nat)
+    (noteHt : List Note → Nat) (cut : Nat → List Line → Nat) (h : Nat) (w : Bool)
     (c0 : Nat → List Line → Nat) (As : List Nat) (text : List Line)
     (cols : List (List Line)) (m : Nat)
-    (hf : fill (lineSpec τ b ls notes noteHt cut) h c0 As text = some (cols, m)) :
+    (hf : fill (lineSpec τ b ls notes noteHt cut) h w c0 As text = some (cols, m)) :
     cols.flatten = text ∧
     AllFit (lineSpec τ b ls notes noteHt cut) h As cols := by
-  have hs := fill_spec _ h c0 As text cols m hf
+  have hs := fill_spec _ h w c0 As text cols m hf
   refine ⟨?_, hs.2.1⟩
   have hk : ∀ t : List Line, keep (lineSpec τ b ls notes noteHt cut) t = t := by
     intro t; simp [keep, lineSpec]

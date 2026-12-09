@@ -1,0 +1,20 @@
+%% 3段の段組で，脚注を段の下端に置く（footnote=column）．本文は14行で，最後の行に4行の脚注が付く：
+%% 脚注のある行より前の行まで次の段へ送らず，6行，6行，2行と脚注に揃える
+%% （v20261209.0までの版では，9行，5行と脚注になり，3段目が空いた．段の高さは148.06pt）
+\documentclass[twocolumn,paper=a4,fontsize=10pt,line_length=25zw]{jlreq}
+\usepackage[columns=3,footnote=column]{evenend}
+\setlength\columnsep{2\zw}\setlength\columnseprule{.25pt}
+\jlreqsetup{itemization_beforeafter_space={0pt,i=0pt}}
+\emergencystretch=2em
+\begin{document}
+\begin{itemize}
+  \item Wrapping the text before a full-width heading. With a change of the number of
+    columns (Section 7), a heading in a one-column column set gives the
+    same appearance.
+  \item The balance of the left and right pages of a spread. evenend balances only the
+    columns within one page.
+  \item Full pages. The column bottoms are even at the bottom of the text area, so they
+    are not set anew\footnote{When footnotes are set in the full width of the text area,
+    the columns are set anew in the height less the area of the footnotes.}.
+\end{itemize}
+\end{document}

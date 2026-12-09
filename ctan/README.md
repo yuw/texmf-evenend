@@ -3,7 +3,7 @@
 A LuaLaTeX package that balances the columns on the last page of multi-column
 text, so that the bottoms of the columns are even.
 
-Version 20261209.0, 2026-12-09.
+Version 20261209.1, 2026-12-09.
 Author: Yuwsuke Kieda
 
 A Japanese README is in `README-ja.md`.

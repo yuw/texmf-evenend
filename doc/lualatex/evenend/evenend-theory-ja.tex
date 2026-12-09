@@ -77,7 +77,7 @@
 \title{\pkg{evenend}の定式化\\[.5\baselineskip]
   \large マクロタイポグラフィの要請，問題，手順，証明}
 \author{木枝祐介}
-\date{v20261209.0}
+\date{v20261209.1}
 
 \begin{document}
 %% 1ページ目は，題名の下から3段で組み始める
@@ -725,18 +725,30 @@ $i=1,\dots,N-1$の順に，残りの本文の先頭から段$i$の本文を切�
     超えない最もよい切れ目を選ぶ．これを$T_i$とする．
   \item $T_i$に参照位置のある脚注から$G_i$を求め直す．$|F_i|+|T_i|+G_i\le h$なら，この段を
     確定する．
-  \item 超えていれば，超えた分だけ$c$を小さくして，2からやり直す．10回くり返しても
+  \item 超えていれば，超えた分だけ$c$を小さくした高さ$c'$で，2からやり直す．それでも
+    超えていれば，超えた分だけ小さくすることをくり返す．\cs{vsplit}が10回になっても
     収まらなければ失敗とする．
+  \item \kyocho{広げ直し}．命題\ref{prop:main}の手順4の探し直しのときだけ行う（このときの
+    手順を$\mathrm{Fill}^{+}$と書く）．4の1回目（高さ$c'$）で3を満たしたとき，$c'$と$c$の
+    間を二分法で狭める．中点の高さで切り出し，3を満たせば下端を，満たさなければ上端を
+    中点に移す．6回くり返すか，幅が4pt以下になれば止め，下端の高さで切り出して，この段を
+    確定する．
 \end{enumerate}
 最後に，残りの本文のすべてを$T_N$とする．$U_N\le h$で，$T_N$に強制の改段が残って
 いなければ，配置を返す．そうでなければ失敗とする．
 \end{tejun}
 \begin{multicols}{2}
 \begin{shoumei}
-\kyocho{止まること}．段$1$から$N-1$のそれぞれで，2から4のくり返しは高々10回である．
-1回のくり返しで\cs{vsplit}を1回使うので，\cs{vsplit}は高々$10(N-1)$回である．
+\kyocho{止まること}．段$1$から$N-1$のそれぞれで，2から4のくり返しは，\cs{vsplit}を
+1回ずつ使い，高々10回である．$\mathrm{Fill}^{+}$で5へ進むのは，2回目の切り出しで3を満たしたときだけで，
+そこからは，二分法の高々6回と，確定のための1回を使う．このとき，\cs{vsplit}は
+$1+1+6+1=9$回以下である．どちらでも1つの段で高々10回なので，\cs{vsplit}は高々
+$10(N-1)$回である．
 
 \kyocho{(P1)}．$i<N$の段は，3で$|F_i|+|T_i|+G_i\le h$を確かめたときにだけ確定する．
+5で確定する段も同じである．二分法の下端は，初めは$c'$，その後は3を満たした中点で，
+どれも3を満たすことを確かめた高さである．\cs{vsplit}は，同じ本文と同じ高さに同じ切れ目を
+返すので，下端の高さで切り出した$T_i$は3を満たす．
 段$N$は，最後に$U_N\le h$を確かめる．$|F_i|$は$s$だけで決まる．後の段の切り出しは残りの
 本文だけを使うので，確定した段の$T_i$は変わらず，$|T_i|$と$G_i$も変わらない．
 したがって，返した配置ではすべての段で$U_i\le h$である．
@@ -761,20 +773,23 @@ $k_0\le\dots\le k_N$による分割で，本文は読む順のままである．
 
 図\ref{fig:formal-fill}に，段$i$の切り出しを示す．初めは，脚注を見込まずに高さ$c$まで
 本文を切り出す．切り出した本文に脚注の参照（\textdagger）があると，脚注の分だけ$h$を
-超える．超えた分だけ$c$を小さくして切り直し，$|F_i|+|T_i|+G_i\le h$になれば段を確定する．
-切り出さなかった行は，次の段へ回る．
+超える．超えた分だけ$c$を小さくした$c'$で切り直すと，$|F_i|+|T_i|+G_i\le h$になる．
+$\mathrm{Fill}$は，ここで段を確定する．ただし，参照のある行が$c'$より下にあると，
+その行より前の行まで次の段へ回る．$\mathrm{Fill}^{+}$は，$c'$と$c$の間を二分法で狭め，
+調べた中で3を満たす最も高い高さで切り直して，段を確定する．図では，参照のある行だけが
+次の段へ回る．
 
 \begin{figure}[tbp]
   \centering
   \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
       txt/.style={fill=black!18},fl/.style={fill=black!45}]
-    \draw[densely dashed] (-8,0) -- (136,0);
+    \draw[densely dashed] (-8,0) -- (186,0);
     \draw[<->] (-5,0) -- node[lab,left] {$h$} (-5,50);
     %% 手順1，2
     \fill[fl] (0,42) rectangle (28,50);
     \node[lab,text=white] at (14,46) {フロート};
     \foreach \i in {0,...,9} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
-    \node[lab] at (29.6,17.2) {\textdagger};
+    \node[lab] at (29.6,7.7) {\textdagger};
     \draw[|-|] (34,50) -- node[lab,right] {$|F_i|$} (34,42);
     \draw[|-|] (34,42) -- node[lab,right] {$c$} (34,0);
     \node[lab,below,align=center] at (14,-11) {手順1，2：$c=h-|F_i|-G$\\まで\cs{vsplit}で切り出す};
@@ -783,7 +798,7 @@ $k_0\le\dots\le k_N$による分割で，本文は読む順のままである．
     \begin{scope}[xshift=46.8mm]
       \fill[fl] (0,42) rectangle (28,50);
       \foreach \i in {0,...,9} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
-      \node[lab] at (29.6,17.2) {\textdagger};
+      \node[lab] at (29.6,7.7) {\textdagger};
       \draw (0,-2) -- (9,-2);
       \fill[txt] (0,-5.6) rectangle (28,-4);
       \fill[txt] (0,-9) rectangle (16,-7.4);
@@ -797,13 +812,15 @@ $k_0\le\dots\le k_N$による分割で，本文は読む順のままである．
     \begin{scope}[xshift=93.6mm]
       \fill[fl] (0,42) rectangle (28,50);
       \foreach \i in {0,...,6} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
-      \node[lab] at (29.6,17.2) {\textdagger};
-      \draw (0,9) -- (9,9);
-      \fill[txt] (0,5.4) rectangle (28,7);
-      \fill[txt] (0,2) rectangle (16,3.6);
       \draw[|-|] (34,42) -- node[lab,right] {$c'$} (34,12);
-      \draw[|-|] (34,12) -- node[lab,right] {$G_i$} (34,0);
-      \node[lab,below,align=center] at (14,-11) {手順4：$c$を小さくして\\切り直すと入り切る};
+      \node[lab,below,align=center] at (14,-11) {手順4：$c'$に小さくして\\切り直すと入り切る};
+    \end{scope}
+    \draw[->] (146,25) -- (153,25);
+    %% 手順5
+    \begin{scope}[xshift=140.4mm]
+      \fill[fl] (0,42) rectangle (28,50);
+      \foreach \i in {0,...,7} \fill[txt] (0,40.8-4*\i) rectangle (28,38.6-4*\i);
+      \node[lab,below,align=center] at (14,-11) {手順5（$\mathrm{Fill}^{+}$）：$c'$と$c$の\\間で広げ直して確定する};
     \end{scope}
   \end{tikzpicture}
   \caption{貪欲な分割$\mathrm{Fill}$の段$i$の切り出し（補題\ref{lem:fill}）}
@@ -814,7 +831,8 @@ $k_0\le\dots\le k_N$による分割で，本文は読む順のままである．
 $\mathrm{Fill}$は貪欲で，前の段にできるだけ多く入れる．$h$に入り切る配置があっても，
 $\mathrm{Fill}(s,h)$が失敗することはありうる．また，$\mathrm{Fill}(s,h)$が成功
 するかどうかは，$h$について単調とは限らない．切れ目が変わると，脚注の入る段が変わる
-ためである．
+ためである．$\mathrm{Fill}^{+}$でも同じである．手順5が採る高さは，調べた中で3を満たす
+最も高いもので，3を満たす最も高い高さとは限らない．
 \end{stmt}
 
 \begin{stmt}[割り振りごとの最小の高さ]{補題}\label{lem:minh}
@@ -925,7 +943,10 @@ $h(s)$より低いものでは失敗することだけである．
     \end{enumerate}
     揃わない配分なら，$h$を$h^*$から1ptずつ上げて$\mathrm{Fill}(s^*,h)$をやり直し，
     揃わない配分でなくなった最初の$h$を採る．$H$まで上げても見つからなければ，元の配置の
-    ままとする．
+    ままとする．\kyocho{探し直し}：揃わない配分だったときは，さらに，$\mathrm{Fill}$の
+    代わりに$\mathrm{Fill}^{+}$（補題\ref{lem:fill}の手順5）を使って，手順1からここまでを
+    やり直す．揃わない配分でない配置が得られ，その高さが上で採った$h$より低ければ（上で
+    見つからなかったときは，高さを問わない），その配置に置き換える．
   \item \kyocho{段を組む}．$\beta=\max_i v_i$とする．本文だけの段があり，ほかの段を
     グルーの縮みで$\beta_T$に合わせられるなら，$\beta=\beta_T$とする（本文だけの段が基準）．各段を，上のフロート，本文，下のフロート，脚注の順に積み，
     高さ$\beta-e_i$の箱に組む（定義\ref{def:bottom}の$e_i$）．無限に伸びるグルーを，次の所に入れる．
@@ -994,15 +1015,17 @@ $h(s)$より低いものでは失敗することだけである．
 \begin{shoumei}
 \kyocho{止まること}．手順1の候補は高々257個である．手順2は，候補ごとに
 補題\ref{lem:minh}の回数の$\mathrm{Fill}$で終わる．手順4は，$h$を1ptずつ$H$まで上げる
-だけなので，高々$(H-h^*)/1\,\mathrm{pt}$回の$\mathrm{Fill}$で終わる．手順3と5は
+だけなので，高々$(H-h^*)/1\,\mathrm{pt}$回の$\mathrm{Fill}$で終わる．探し直しは，
+手順1から4を$\mathrm{Fill}^{+}$でもう1度行うだけである．手順3と5は
 $\mathrm{Fill}$を使わない．手順6から手順1へ戻るのは高々2回なので，全体は高々3巡で
 終わる．$\mathrm{Fill}$そのものは，補題\ref{lem:fill}から，高々$10(N-1)$回の\cs{vsplit}で
 止まる．
 
 \kyocho{(i)}．配置を返すのは，手順3で候補が選ばれたときだけである．このとき返す配置は，
 $\mathrm{Fill}(s^*,h^*)$が返したものか，手順4の$\mathrm{Fill}(s^*,h)$
-（$h^*<h\le H$）が返したものである．$h^*=h(s^*)\le H$は，補題\ref{lem:minh}による．
-手順5は，切れ目も割り振りも変えない．よって，補題\ref{lem:fill}から，配置はその$h$に
+（$h^*<h\le H$）が返したものである．探し直しの配置に置き換えたときは，$\mathrm{Fill}^{+}$が，
+ある候補$s$と$h\le H$について返したものである．$h^*=h(s^*)\le H$は，補題\ref{lem:minh}による．
+手順5は，切れ目も割り振りも変えない．よって，補題\ref{lem:fill}から（$\mathrm{Fill}^{+}$でも成り立つ），配置はその$h$に
 ついて(P1)から(P3)を満たす．手順6で条件を緩めた後は，緩めた$G_i$で定めた所要の高さに
 ついて同じことが成り立つ．
 
@@ -1253,7 +1276,7 @@ $\mathrm{Fill}$は\texttt{fill\_once}（段をまたぐフロートの脚注を�
 \end{stmt}
 
 %% 見出しだけがページの下端に残るのを避ける
-\evenendsetup{blockmin=10\baselineskip}
+\evenendsetup{blockmin=8\baselineskip}
 \begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}[\section{要請ごとに言えること}\label{sec:f-summary}%
 \ref{sec:f-req}節の要請のそれぞれについて，手順が返した配置に言えることと，言えない
 ことをまとめる．]
@@ -1304,15 +1327,22 @@ $\mathrm{Fill}$は\texttt{fill\_once}（段をまたぐフロートの脚注を�
 作りとして目指しているが，材料によっては成り立たない．証明のない性質は，マニュアルの
 「乱数による網羅テスト」の節の試験で，組んだ結果を検査して確かめている．この順は，
 要請がぶつかったときに守る順でもある．
-\end{evenendmulticols}
+%% 調整：段組の後に2行入れば，同じページに続ける（段組を終える前に戻しておく）
 \evenendsetup{blockmin=2\baselineskip}
+\end{evenendmulticols}
 
 以下の3つの節は，定式化と実装のつながりを述べる．記号と\TeX{}の概念の対応
 （\ref{sec:formal-tex}節），Leanによる証明の確認（\ref{sec:lean}節），モデルと実装の
 照らし合わせ（\ref{sec:model-check}節）である．
 
-%% 調整：図14は，9節のページの上に入るように，9節の見出しの前に置いてある
-\begin{figure}[tbp]
+
+%% 調整：見出しの後に本文が2行入れば，そのページで段組を始める（大きくすると，見出しを置いた
+%% 後の残りが足りないとき，見出しだけがページの下端に残る）
+\premulticols=2\baselineskip
+\begin{multicols}{2}[\section{\TeX{}の概念との対応}\label{sec:formal-tex}]
+%% 調整：図14は，9節の始めで段をまたぐ図として宣言する（9節の見出しを8節のページに続け，
+%% 図は次のページの上に入る）
+\begin{figure*}[t]
   \centering
   \begin{tikzpicture}[alg,x=.9mm,y=.9mm,
       txt/.style={fill=black!18},fl/.style={fill=black!45}]
@@ -1367,12 +1397,7 @@ $\mathrm{Fill}$は\texttt{fill\_once}（段をまたぐフロートの脚注を�
   \end{tikzpicture}
   \caption{\TeX{}の概念と材料の対応}
   \label{fig:formal-tex}
-\end{figure}
-
-%% 調整：見出しの後に本文が2行入れば，そのページで段組を始める（大きくすると，見出しを置いた
-%% 後の残りが足りないとき，見出しだけがページの下端に残る）
-\premulticols=2\baselineskip
-\begin{multicols}{2}[\section{\TeX{}の概念との対応}\label{sec:formal-tex}]
+\end{figure*}
 この文書の記号が，\TeX{}のどの概念にあたるかをまとめる．\LaTeX{}の段組では，\TeX{}の
 ページビルダが1段ごとに出力ルーチン（\cs{output}）を呼ぶ．ページビルダは，主垂直リストの
 うち改ページの位置までを\cs{box}255に入れ，その中のインサート（\cs{insert}）を種類ごとの
@@ -1483,7 +1508,7 @@ Leanで確かめているのは，この文書に書いた手順（モデル）�
   幅が$2^k$以下なら$k$回以下，の形で示す．
 \taiou{注意\ref{rem:minh}}{\texttt{MinH.lean}の最後の\texttt{example}}
   成否が「3と，50以上で成功」のとき，手順は50を返す．最小でない例である．
-\taiou{補題\ref{lem:fill}（止まること，(P1)，(P2)）}{\texttt{Fill.lean}：\texttt{fillCol\_spec}，\texttt{fill\_spec}}
+\taiou{補題\ref{lem:fill}（止まること，(P1)，(P2)）}{\texttt{Fill.lean}：\texttt{shrink\_spec}，\texttt{widen\_spec}，\texttt{fillCol\_spec}，\texttt{fill\_spec}}
   \cs{vsplit}を，「本文を前と後ろに分け，捨てられる要素のほかは，順を変えず，何も
   失わない」任意の関数とする．各段の本文を順につなぐと，捨てられる要素のほかは，元の
   本文と同じ並びになる．高さ$c$以下に切ることは仮定しない（切った後で高さを確かめるので，
@@ -1517,9 +1542,10 @@ Leanで確かめているのは，この文書に書いた手順（モデル）�
   段があれば，どの段も縮めて$\beta_T$に収まり，途中の段の不足は半行以下である．
 \taiou{命題\ref{prop:main}の手順6}{\texttt{Select.lean}：\texttt{relax\_spec}，\texttt{relax\_none}}
   結果は，3回の試みのどれかの結果である．3回とも失敗したときだけ「揃えられない」．
-\taiou{命題\ref{prop:main}の手順の全体と(i)}{\texttt{Balance.lean}：\texttt{balance\_spec}，\texttt{balance\_isSome}，\texttt{procedure\_spec}，\texttt{procedure\_none}}
+\taiou{命題\ref{prop:main}の手順の全体と(i)}{\texttt{Balance.lean}：\texttt{balance\_spec}，\texttt{balance\_isSome}，\texttt{balanceW\_spec}，\texttt{balanceW\_none}，\texttt{procedure\_spec}，\texttt{procedure\_none}}
   手順1から6を1つの関数につなぐ．返す配置は，候補のどれかの$s$と$h\le H$での
-  $\mathrm{Fill}$の結果である．「揃えられない」と答えるのは，どの緩め方でも，
+  $\mathrm{Fill}$か$\mathrm{Fill}^{+}$の結果である（探し直しの配置を採る規則は，任意の述語とする）．
+  「揃えられない」と答えるのは，どの緩め方でも，
   どの候補も$H$に入り切らないときに限る．
 \taiou{命題\ref{prop:main}の(i)}{\texttt{Whole.lean}：\texttt{whole\_spec}，\texttt{whole\_none}}
   手順の全体の$\mathrm{Fill}$に，\texttt{Fill.lean}の手順を代入する．返す配置は，ある
@@ -1643,6 +1669,12 @@ Leanの証明は，モデルについてのものである．モデルが\texttt
     捨てた要素，残りをつなぐと元の並びになる」と仮定していたが，これは成り立たない．
     仮定を「捨てられる要素のほかは，順を変えず，何も失わない」に改め，補題\ref{lem:fill}の
     証明とLeanの定理を直した．
+  \item 補題\ref{lem:fill}の手順は，初め，超えた分だけ$c$を小さくして切り直すだけだった．
+    段の後ろのほうの行に高い脚注が付くと，その行より前の行まで次の段へ回り，3段組の3段目が
+    空く配分になることが，文書を組んで見つかった．手順5を足したが，つねに使うと，乱数の
+    試験で，前より悪い配分になるページがあった．そこで，揃わない配分になったときにだけ
+    使って探し直すことにし（命題\ref{prop:main}の手順4），Leanの手順と定理を合わせた．
+    補題と命題の結論，\cs{vsplit}の回数の上限は変わらない．
   \item \LuaTeX-jaは，箱を組むたびに，組方向の印（whatsit）を並びの先頭に入れたり，
     先頭へ移したりする．本文ではないので，\cs{vsplit}の検査では，whatsitの位置と，
     この印の出し入れを問わない．

@@ -82,7 +82,7 @@
 \title{\pkg{evenend}\\[.5\baselineskip]
   \large 多段組の最終ページで各段の下端を揃える}
 \author{木枝祐介}
-\date{v20261209.0}
+\date{v20261209.1}
 
 \begin{document}
 \maketitle
@@ -1572,6 +1572,9 @@ evenendは\pkg{gyoudori}（行取りのパッケージ）に依存しない．\p
     \LaTeX{}の組み方に戻す（警告を出す）．
   \item \pkg{jlreq}では，脚注と段内フロートや段抜きフロートが同じ段に入ると，\LaTeX{}が
     通常どおり組んだ段がわずかにはみ出すことがある（evenendを使わなくても起きる）．
+  \item 見出しの直後（最初の段落の前）でフロートを宣言すると，\opt{footnote=column}では，
+    その段の脚注が次の段に出ることがある（\LaTeX{}が，脚注を見出しの後ろに入れ直すため．
+    evenendを使わなくても起きる）．フロートは，段落の中か見出しの前で宣言する．
   \item ソケット\texttt{build/column/outputbox}（段の中の積み順）のない\LaTeX{}
     （\mbox{2024-11-01}など）では，\opt{footnote=column}で\LaTeX{}が通常どおり組む段は，下に段を
     またぐフロートがあっても，脚注をフロートの上に置く（その\LaTeX{}の積み順のまま）．

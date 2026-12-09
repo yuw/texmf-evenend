@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
-\ProvidesPackage{evenend}[2026/12/09 v20261209.0 Balance the last page of multi-column text (LuaLaTeX) by Yuwsuke Kieda]
+\ProvidesPackage{evenend}[2026/12/09 v20261209.1 Balance the last page of multi-column text (LuaLaTeX) by Yuwsuke Kieda]
 
 \ifdefined\directlua\else
   \PackageError{evenend}{LuaLaTeX is required}{}
@@ -1750,7 +1750,10 @@
     \@tempdima\dimexpr\@tempskipa+\@tempcnta\baselineskip-\prevdepth-\topskip\relax
   \fi
   \ifevenend@debug\typeout{evenend: mc gap \the\@tempdima}\fi
-  \evenendsetup{blockgap=\the\@tempdima}}
+  %% 値はここで展開して渡す（blockgapのキーは値を展開せずに保存し，使うときに評価する．
+  %% \the\@tempdimaのまま渡すと，段組を積むときの\@tempdimaの値がアキになる）
+  \edef\evenend@tmp{blockgap=\the\@tempdima}%
+  \expandafter\evenendsetup\expandafter{\evenend@tmp}}
 %% #1：キー（columnsep，columnseprule），#2：段数，#3：前置き
 \def\evenend@mc@begin#1#2#3{%
   \par
@@ -1789,9 +1792,11 @@
       %% 捨てさせず，目印の後の行は\baselineskipで置かれる（multicolの\prevdepth=0と同じ）．
       %% 段組の後のアキ\multicolsepは目印の後に本当のグルーとして置く（後の\addvspaceと
       %% 大きいほうにまとまるように）．段組の間のアキは目印の\topskipを打ち消すだけ
-      \evenendsetup{blockgap=\the\dimexpr-\topskip\relax}%
+      \edef\evenend@tmp{blockgap=\the\dimexpr-\topskip\relax}%
+      \expandafter\evenendsetup\expandafter{\evenend@tmp}%
     \else
-      \evenendsetup{blockgap=\the\dimexpr\multicolsep+\baselineskip-\topskip\relax}%
+      \edef\evenend@tmp{blockgap=\the\dimexpr\multicolsep+\baselineskip-\topskip\relax}%
+      \expandafter\evenendsetup\expandafter{\evenend@tmp}%
     \fi
     \global\evenend@mcbaltrue
   \fi

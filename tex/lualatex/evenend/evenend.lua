@@ -2255,6 +2255,9 @@ function M.balance(p)
     end
     return x
   end
+  -- 広げ直し（下のfill_onceの中）を使うかどうか．初めは使わずに探し，揃わない配分に
+  -- なったときにだけ，使って探し直す（5.の「広げ直しで探し直す」）
+  local widen = false
   -- 段の高さhで詰めてみる．入り切れば段ごとの結果を返す
   local function fill_once(h, E)
     tex.setbox(SCR, (vpack(copy_list(text.head))))
@@ -2295,6 +2298,8 @@ function M.balance(p)
         -- フロートと動かせない脚注だけで段の高さを超える
         if t < 0 then ok = false break end
         local saved = boxlist_copy(SCR)
+        -- 1回目の切り出しが脚注などで入り切らなかったときの，そのときの高さ（下の「広げ直し」で使う）
+        local widen_from
         for iter = 1, 10 do
           local chunk
           if t > 0 and saved then
@@ -2349,6 +2354,39 @@ function M.balance(p)
           end
           local vis = nh + excess(list)
           if vis <= c2 or not list then
+            -- 広げ直し（widenのときだけ）：1回目が入り切らず，高さを下げた2回目で入り切ったとき，
+            -- 下げすぎていないかを調べる．高さを下げる量は，1回目に切り出した分の脚注の全部を
+            -- 見込んで決めるので，脚注のある行だけを次の段へ送れば入るときにも，その行より前の
+            -- 行まで次の段へ送ってしまう（後の段が高くなり，段の高さを上げても途中の段が短い
+            -- 配分しか得られないことがある）．2回目の高さ（入り切る）と1回目の高さ（入り切らない）の
+            -- 間を二分法で狭め（高々6回，幅が4pt以下になるまで），切り出した分がその脚注を見込んで
+            -- 入り切る高さのうち，調べた中で最も高いもので切り直す．その高さでは入り切ることを
+            -- 確かめてあるので，次の回で確定する（\vsplitは，この段で高々1+1+6+1=9回）
+            if iter == 2 and widen and widen_from and saved and widen_from - math.max(t, 0) > 4 * 65536 then
+              local function fits_at(tt)
+                tex.setbox(SCR, (vpack(copy_list(saved))))
+                local ch = MC.split(SCR, tt)
+                local l = ch and ch.list
+                if ch then ch.list = nil; node.free(ch) end
+                l = strip_blank_tail(l)
+                if p.floatgrid then snap_chunk(l, topskip, p.blskip) end
+                if not l then return true end
+                local okf = natural(l) + excess(l) <= cap(fnids(i, collect_ids(l, {})))
+                flush_list(l)
+                return okf
+              end
+              local lo2, hi2 = math.max(t, 0), widen_from
+              for _ = 1, 6 do
+                if hi2 - lo2 <= 4 * 65536 then break end
+                local m = math.floor((lo2 + hi2) / 2)
+                if fits_at(m) then lo2 = m else hi2 = m end
+              end
+              widen_from = nil
+              if list then flush_list(list) end
+              t = lo2
+              tex.setbox(SCR, (vpack(copy_list(saved))))
+              goto continue
+            end
             r.list, r.ids, r.ht, r.dp = list, ids, nh, nd
             break
           end
@@ -2368,7 +2406,8 @@ function M.balance(p)
             end
           end
           flush_list(list)
-          -- 脚注や行ドリの調整で入り切らない：本文を減らしてやり直す
+          -- 脚注や行ドリの調整で入り切らない：本文を減らしてやり直す（widenのときは，2回目で
+          -- 入り切れば，上の「広げ直し」で，減らしすぎた分を戻す）
           local t2 = math.min(c2, t - (vis - c2))
           if iter == 10 or t2 >= t then
             if p.fixed then
@@ -2380,8 +2419,10 @@ function M.balance(p)
             ok = false
             break
           end
+          if iter == 1 then widen_from = t end
           t = t2
           tex.setbox(SCR, saved and vpack(copy_list(saved)) or nil)
+          ::continue::
         end
         if saved then flush_list(saved) end
         if not ok then break end
@@ -2490,34 +2531,38 @@ function M.balance(p)
   -- フロートはどの段でもよい．候補が多すぎるときは，段に置かれていたフロートを
   -- 動かさない
   local assigns = P.assigns(F, N, p.fixed)
-  local best, besth, bestmoves
-  -- 判断の記録（debugのとき，ログに「evenend: decision …;」と書く．test/model/replay.shが，
-  -- lean/のモデルの関数で同じ入力から結果を求めて比べる）
-  local dec, decbest = {}, 0
-  for _, a in ipairs(assigns) do
-    set_assign(a)
-    local hh = min_h()
-    info('  placement %s: %s', table.concat(a, ','), hh and pt(hh) or 'does not fit')
-    if hh then
-      local moves = 0
-      for j, f in ipairs(F) do
-        if not f.deferred then moves = moves + math.abs(a[j]) - math.min(f.orig, N) end
+  local function select_best()
+    local best, besth, bestmoves
+    -- 判断の記録（debugのとき，ログに「evenend: decision …;」と書く．test/model/replay.shが，
+    -- lean/のモデルの関数で同じ入力から結果を求めて比べる）
+    local dec, decbest = {}, 0
+    for _, a in ipairs(assigns) do
+      set_assign(a)
+      local hh = min_h()
+      info('  placement %s: %s', table.concat(a, ','), hh and pt(hh) or 'does not fit')
+      if hh then
+        local moves = 0
+        for j, f in ipairs(F) do
+          if not f.deferred then moves = moves + math.abs(a[j]) - math.min(f.orig, N) end
+        end
+        -- フロートを元の段から動かすのは，段の高さが1行以上低くなるときだけにする
+        -- （差が1行未満なら，動かすフロートの少ない割り振りを選ぶ）
+        local gain = math.max(p.blskip, step)
+        if not besth or P.better(besth, bestmoves, hh, moves, gain, step) then
+          best, besth, bestmoves = a, hh, moves
+          decbest = #dec + 1
+        end
+        dec[#dec + 1] = string.format('%.0f:%.0f', moves, hh)
       end
-      -- フロートを元の段から動かすのは，段の高さが1行以上低くなるときだけにする
-      -- （差が1行未満なら，動かすフロートの少ない割り振りを選ぶ）
-      local gain = math.max(p.blskip, step)
-      if not besth or P.better(besth, bestmoves, hh, moves, gain, step) then
-        best, besth, bestmoves = a, hh, moves
-        decbest = #dec + 1
-      end
-      dec[#dec + 1] = string.format('%.0f:%.0f', moves, hh)
     end
+    -- 候補を選ぶ：1行，刻みの半分，選んだ候補の番号，候補ごとの「動かす量:高さ」
+    if #dec > 0 then
+      info('decision select %.0f %.0f %d %s;', math.max(p.blskip, step), step / 2, decbest,
+        table.concat(dec, ' '))
+    end
+    return best, besth
   end
-  -- 候補を選ぶ：1行，刻みの半分，選んだ候補の番号，候補ごとの「動かす量:高さ」
-  if #dec > 0 then
-    info('decision select %.0f %.0f %d %s;', math.max(p.blskip, step), step / 2, decbest,
-      table.concat(dec, ' '))
-  end
+  local best, besth = select_best()
   local h, res = besth, nil
   if best then
     set_assign(best)
@@ -2738,19 +2783,54 @@ function M.balance(p)
   if not p.fixed and misaligned(res, nat, over) then
     -- footnote=page：ページの脚注の分は上げられない（最終行のベースラインまで．
     -- 行の深さは脚注の上のアキに出てよい）
-    local hh, hmax = h + step, fullfn and (colht - curFT + linedp) or colht
-    while hh <= hmax do
-      local r2 = fill(hh)
-      if r2 then
-        local n2, o2 = measure(r2)
-        if not misaligned(r2, n2, o2) then
-          free_res(res)
-          res, h, nat, over = r2, hh, n2, o2
-          break
+    local hmax = fullfn and (colht - curFT + linedp) or colht
+    -- hhからhlimまで，段の高さをstepずつ上げて，揃う配分を探す
+    local function raise(hh, hlim)
+      while hh <= hlim do
+        local r2 = fill(hh)
+        if r2 then
+          local n2, o2 = measure(r2)
+          if not misaligned(r2, n2, o2) then return r2, hh, n2, o2 end
+          free_res(r2)
         end
-        free_res(r2)
+        hh = hh + step
       end
-      hh = hh + step
+    end
+    local aligned = false
+    do
+      local r2, h2, n2, o2 = raise(h + step, hmax)
+      if r2 then
+        free_res(res)
+        res, h, nat, over, aligned = r2, h2, n2, o2, true
+      end
+    end
+    -- 広げ直しで探し直す：割り振りの候補と段の高さを，広げ直し（fill_once）を使って初めから
+    -- 探し直す．揃う配分が得られ，それが上で得た配分より低いとき（上で揃う配分が得られな
+    -- かったときは，高さを問わない）にだけ，そちらを採る．それ以外は上の配分のままにする
+    -- （初めの探索で揃う配分が得られたページは，ここへ来ないので変わらない）
+    widen = true
+    local took = false
+    local best2, hb = select_best()
+    if best2 and (not aligned or hb < h) then
+      set_assign(best2)
+      local r2 = fill(hb)
+      local h2, n2, o2 = hb, nil, nil
+      if r2 then
+        n2, o2 = measure(r2)
+        if misaligned(r2, n2, o2) then
+          free_res(r2)
+          r2, h2, n2, o2 = raise(hb + step, aligned and h - 1 or hmax)
+        end
+      end
+      if r2 then
+        free_res(res)
+        res, h, nat, over, took = r2, h2, n2, o2, true
+        info('refilled with widening: %s', pt(h))
+      end
+    end
+    if not took then
+      widen = false
+      set_assign(best)
     end
   end
   -- 見かけの下端の最大値にそろえる．本文だけの満杯の段があれば，行の位置が
