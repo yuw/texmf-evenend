@@ -27,7 +27,7 @@ evenendはCTANに未登録である（2026-12-08に`https://ctan.org/pkg/evenend
 The package balances the columns on the last page of text set in the
 multi-column mode of LaTeX (\twocolumn), so that the columns end at the same
 height. It has the same purpose as flushend, and also handles three or more
-columns, column floats and floats spanning all columns, and footnotes (set in
+columns, column floats and full-width floats, and footnotes (set in
 the full width at the bottom of the page as multicol does, or at the bottom of
 each column, where a footnote moves with its reference).
 
@@ -35,7 +35,7 @@ The number of columns can be changed in the middle of a page, with the columns
 before the change balanced. Floats can span some of the columns. A multicols
 environment compatible with multicol is provided, which also works inside
 boxes such as tcolorbox and minipage. The lines of the main text are kept on
-the line pitch around floats.
+the line grid before and after floats.
 
 Requires LuaLaTeX (LaTeX 2024-11-01 or later). Horizontal writing only; tested
 with jlreq, the LuaTeX-ja classes and article. The documentation is in
