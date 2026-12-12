@@ -9,22 +9,25 @@
 
 ## 概要
 
-LaTeXの段組のモード（`\twocolumn`）では，最終ページは段ごとに埋められるので，最後の段は本文が
-終わった所で終わる．このパッケージは，そのページの材料を分け直して，各段が同じ高さで終わるように
-する．flushendと同じ目的のものだが，次の点も扱う．
+LaTeXの段組のモード（`\twocolumn`）では，最終ページは段ごとに埋められるので，最後の段は本文が終わった所で終わる．
+このパッケージは，そのページの材料を分け直して，各段が同じ高さで終わるようにする．
+flushendと同じ目的のものだが，次の点も扱う．
 
 - 3段以上の段組（`columns=3`など）．
 - 段内フロート（最右段に載ったものも含む）と段抜きフロート（上端と，stfloatsによる下端）．
-- 脚注．既定では，multicolと同じく脚注を版面の全幅で組み，すべてのページで版面の下端に置く．
+- 脚注．
+  既定では，multicolと同じく脚注を版面の全幅で組み，すべてのページで版面の下端に置く．
   `footnote=column`では各段の下端に置き，揃えるページでは参照位置が移った段へ脚注も移す．
-- ページの途中での段数の切り換え（`\evenendcolumns{3}`）．切り換えの前の段組も下端を揃える．
+- ページの途中での段数の切り換え（`\evenendcolumns{3}`）．
+  切り換えの前の段組も下端を揃える．
   段間と段間罫は段組ごとに指定できる．
 - 3段組の2段ぶんのように，一部の段にまたがるフロート（`spanfigure`，`spantable`）．
-- multicol互換の`multicols`環境（multicolを読み込んでいないときに用意する）と`evenendmulticols`
-  環境．どちらもtcolorboxや`minipage`などの箱の中でも使え，2重まで入れ子にできる．
+- multicol互換の`multicols`環境（multicolを読み込んでいないときに用意する）と`evenendmulticols`環境．
+  どちらもtcolorboxや`minipage`などの箱の中でも使え，2重まで入れ子にできる．
 - フロートの前後で，本文の行を行送りの位置に保つ（`floatgrid`）．
 
-行数によっては最右段だけが短くなる（2段で31行なら16行と15行）．それ以外の段は下端が揃う．
+行数によっては最右段だけが短くなる（2段で31行なら16行と15行）．
+それ以外の段は下端が揃う．
 
 ## 使い方
 
@@ -33,8 +36,8 @@ LaTeXの段組のモード（`\twocolumn`）では，最終ページは段ごと
 \usepackage[footnote=column]{evenend}
 ```
 
-読み込むだけで，文書末のページと`\onecolumn`の直前のページが揃う．クラスオプション`twocolumn`を
-付けなくても，読み込むと段組のモードに入る．
+読み込むだけで，文書末のページと`\onecolumn`の直前のページが揃う．
+クラスオプション`twocolumn`を付けなくても，読み込むと段組のモードに入る．
 
 | オプション | 値 | 既定 | 意味 |
 |---|---|---|---|
@@ -53,20 +56,22 @@ LaTeXの段組のモード（`\twocolumn`）では，最終ページは段ごと
 
 `columns`以外のキーは，文書中でも`\evenendsetup{...}`で変えられる．
 
-命令と環境：`\evenend`，`\raggedend`，`\evenendclearpage`，`\evenendsetup`，`\evenendcolumns`，
-`\columnbreak`，`\flushcolumns`，`\raggedcolumns`，`\evenendifpageempty`，`\evenendnewpage`，
-`spanfigure`，`spantable`，`multicols`，`multicols*`，`evenendmulticols`．
+命令と環境：`\evenend`，`\raggedend`，`\evenendclearpage`，`\evenendsetup`，`\evenendcolumns`，`\columnbreak`，`\flushcolumns`，`\raggedcolumns`，`\evenendifpageempty`，`\evenendnewpage`，`spanfigure`，`spantable`，`multicols`，`multicols*`，`evenendmulticols`．
 
 ## 動作要件
 
-- LuaLaTeX（LaTeX 2024-11-01以降）．TeX Live 2025と2026で動作を確かめている．
-- 横組のみ．jlreq，LuaTeX-jaのクラス（ltjsclasses），articleで動作を確かめている．
-- ほかのパッケージは要らない．`\@outputdblcol`を再定義するパッケージ（flushend，balanceなど）とは
-  併用できない．stfloats，tcolorbox，hyperref，gyoudoriは併用できる．
+- LuaLaTeX（LaTeX 2024-11-01以降）．
+  TeX Live 2025と2026で動作を確かめている．
+- 横組のみ．
+  jlreq，LuaTeX-jaのクラス（ltjsclasses），articleで動作を確かめている．
+- ほかのパッケージは要らない．
+  `\@outputdblcol`を再定義するパッケージ（flushend，balanceなど）とは併用できない．
+  stfloats，tcolorbox，hyperref，gyoudoriは併用できる．
 
 ## 説明書
 
-説明書は英語版（`-en`）と日本語版（`-ja`）がある．3つの文書は，それ自体がevenendで組んだ見本になっている．
+説明書は英語版（`-en`）と日本語版（`-ja`）がある．
+3つの文書は，それ自体がevenendで組んだ見本になっている．
 
 - `doc/evenend-en.pdf`，`doc/evenend-ja.pdf`：マニュアル（使い方，オプション，命令，仕組み，制限事項）．
 - `doc/evenend-typography-en.pdf`，`doc/evenend-typography-ja.pdf`：組版の体裁（紙面の構成として何を揃え，何を優先するか）．
@@ -74,8 +79,8 @@ LaTeXの段組のモード（`\twocolumn`）では，最終ページは段ごと
 - `doc/evenend-sample*.tex`とそのPDF：マニュアルにページを貼り込む見本．
   `evenend-sample-options.pg`は，`evenend-sample-options.tex`を組むと書き出され，マニュアルが読む．
 
-文書を組むには，先に見本を組み（マニュアルが見本のページを貼り込む），それから各文書をLuaLaTeXで
-2回から3回組む．jlreq，LuaTeX-ja，TikZ，tcolorbox，fancyvrb，hyperrefが要る．
+文書を組むには，先に見本を組み（マニュアルが見本のページを貼り込む），それから各文書をLuaLaTeXで2回から3回組む．
+jlreq，LuaTeX-ja，TikZ，tcolorbox，fancyvrb，hyperrefが要る．
 
 テストと，定式化の一部を確かめるLean 4のファイルは，リポジトリにある：
 https://github.com/yuw/texmf-evenend
