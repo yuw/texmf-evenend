@@ -1451,7 +1451,7 @@ $a(\varphi)$を知る．改ページの位置のペナルティとグルーは�
 \taiou{$-10000$以下のペナルティ（\cs{newpage}，\cs{columnbreak}）}{強制の改段}
   そこで必ず段を改める．最後の段$T_N$に残れば，$\mathrm{Fill}$は失敗する．
 \taiou{\cs{vsplit}}{$\mathrm{Fill}$の切り出し（補題\ref{lem:fill}）}
-  Lua側から\texttt{tex.splitbox}で呼ぶ．分けた先頭の捨てられる要素は\TeX{}が捨てる．
+  Lua側から\texttt{tex.splitbox}で呼ぶ．残りの先頭の捨てられる要素は\TeX{}が捨てる．
 \taiou{インサート（\cs{insert}\cs{footins}）}{脚注$\varphi\in\Phi$}
   出力ルーチンでは，その段の分が\cs{box}\cs{footins}に集まっている．その中身を，属性の
   番号で脚注ごとに分ける．

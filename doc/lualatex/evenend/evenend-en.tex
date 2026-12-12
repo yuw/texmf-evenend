@@ -243,7 +243,8 @@ Table~\ref{tab:options} lists the options.
     column with a column-spanning float at the bottom are placed above or below the
     float (section~\ref{sec:opt-spanfootnote}).
   \item[\opt{floatgrid}] \kyocho{Only in the columns built by evenend}, the lines of
-    the main text around a float without gyou-dori are put on the line grid
+    the main text around a float without gyou-dori (line-grid spacing) are put on
+    the line grid
     (section~\ref{sec:opt-floatgrid}).
   \item[\opt{gridreport}] How to report the pages where \opt{floatgrid} does not apply
     (the pages that evenend does not build) and the lines after a float are off the
@@ -514,7 +515,7 @@ The column boxes built by \LaTeX{} are traversed, and a page is reported when th
 baseline of the first line after a top float is not at \cs{topskip} plus a multiple
 of the line pitch, or when the distance between the lines around a vertical box such
 as a float in the main text is not a multiple of the line pitch (off by 0.2pt or
-more). \gydep{} If the floats are given gyou-dori by \pkg{gyoudori}, the lines are on
+more). \gydep{} If \pkg{gyoudori} applies gyou-dori to the floats, the lines are on
 the line grid and nothing is reported. Nothing is checked with \opt{floatgrid=false}.
 This option is independent of \opt{debug} (which writes the details of the balancing
 to the log).
@@ -589,7 +590,7 @@ the left is set with the default \opt{headingskip=column} and the right with
     the page in the full width at the bottom of the text area (the height of the
     following column sets decreases by that amount), and with \opt{footnote=column},
     placed at the bottom of the columns of that block.
-  \item Floats are completed within their block (section~\ref{sec:floats}).
+  \item Floats are kept within their block (section~\ref{sec:floats}).
   \item Changing the number of columns does not change the positions of the lines on
     the page (if the lines are on the line grid, all of them stay on the grid of the
     text area).
@@ -637,13 +638,13 @@ handled as follows (also when the number of columns changes).
     that the height of the block is smallest.
   \item Bottom floats (\texttt{[b]}): placed at the bottom of a column of the block
     where they are written (not at the bottom of the page).
-  \item Here floats (\texttt{[h]}): placed where they are written. A float cannot be
+  \item Floats placed ``here'' (\texttt{[h]}): placed where they are written. A float cannot be
     divided, so the bottoms may not be even, depending on the amount of text around it
     (the rightmost column is never made taller than the others).
   \item Full-width floats (\texttt{figure*} and so on): placed in the full width below
     the block where they are written.
   \item Floats are not moved to a block before or after the one where they are written
-    (they are completed within the block; section~\ref{sec:floats} describes what
+    (they are kept within the block; section~\ref{sec:floats} describes what
     happens when they do not fit).
 \end{itemize}
 
@@ -805,7 +806,7 @@ only information is given instead of a warning.
 \end{itemize}
 
 When \cs{evenendcolumns} changes the number of columns, the floats of the block are
-completed within the block.
+kept within the block.
 \begin{itemize}
   \item Column floats that have not appeared yet (deferred floats) are put at the top
     of the columns of the block. The columns are chosen, as above, so that the column
@@ -842,7 +843,7 @@ Before a deferred column float is put into a balanced column set (a block or the
 page), the hook \texttt{evenend/deferredfloat} is called. \cs{evenendfloatbox} is the
 box of that float. A package that adjusts the position of the contents of floats can
 rebuild it as a top float here. If the hook is empty, evenend places the deferred
-float at the top or the bottom as the box is. \gydep{} Since v20261018.0,
+float at the top or the bottom with its box as it is. \gydep{} Since v20261018.0,
 \pkg{gyoudori} adds its processing to this hook by itself when its \opt{float} option
 is given (with earlier versions, write as follows).
 \begin{code}
@@ -891,7 +892,7 @@ placed at the bottom (on the last page) (\texttt{evenend-sample-span.tex}).
     where it is placed is the left end, and it extends to the right by the number of
     columns. It is not placed in a column from which it would go beyond the right end
     (the third column for a float spanning two columns in three-column text). It is
-    also sent on when the columns are lower than the text area (a column set that
+    also sent on when the columns are shorter than the text area (a column set that
     begins in the middle of a page, and so on) and \opt{blockmin} of main text does
     not fit in what is left after placing the float (before v20261209.0 the main text
     could overlap the float).
@@ -962,7 +963,7 @@ off the grid went from 302 to 0 on the last pages and from 298 to 0 in the block
 
 \fgnote
 \gydep{} To put the lines on the grid also on the pages that evenend does not build,
-give the floats gyou-dori with the \opt{float} option of \pkg{gyoudori}. Floats with
+apply gyou-dori to the floats with the \opt{float} option of \pkg{gyoudori}. Floats with
 gyou-dori are used as they are in the columns built by evenend, too. With
 \opt{floatgrid=false} the columns are balanced by stretching and shrinking the space
 around the floats, as before.
@@ -974,9 +975,9 @@ With \opt{footnote=page} (the default), the footnotes are set in the width of
 footnotes of the page (as in \pkg{multicol}).
 \begin{itemize}
   \item While \LaTeX{} builds the columns, a footnote reduces the height of all the
-    columns, so its height is counted times the number of columns
+    columns, so its height is counted once for each column
     (\cs{count}\cs{footins} is multiplied by the number of columns). The space above
-    the footnotes (\cs{skip}\cs{footins}) is counted times the number of columns only
+    the footnotes (\cs{skip}\cs{footins}) is counted once for each column only
     for the first footnote of the page.
   \item When the last column of a page is output, the main text of the page is rebuilt
     into columns whose height is the text area minus the footnote area of the page
@@ -994,7 +995,7 @@ footnotes of the page (as in \pkg{multicol}).
   \item When the columns are rebuilt, the interline glue that \LaTeX{} discarded where
     it broke the columns is recovered even if a whatsit is in between (before
     v20261126.0 a heading could overlap the preceding line).
-  \item On the last page and in blocks, the space is left below the balanced columns
+  \item On the last page and in blocks, space is left below the balanced columns
     and the footnotes of the page are placed at the bottom of the text area. The
     footnotes of a block are added to the footnotes of the page, and the height of the
     following column sets decreases by that amount.
@@ -1363,14 +1364,14 @@ remaining height (figure~\ref{fig:alg-block}).
       \draw (28,9.5) -- (31,9.5);
       \node[lab,anchor=west] at (31,3.5) {the next column set continues below this};
       \node[lab,above] at (15,41) {\textbf{After balancing and stacking}};
-      \node[lab,below,align=center] at (15,-1) {floats are completed within the\\column set where they are written};
+      \node[lab,below,align=center] at (15,-1) {floats are kept within the\\column set where they are written};
     \end{scope}
   \end{tikzpicture}
   \caption{Renewing the column set in the middle of a page}
   \label{fig:alg-block}
 \end{figure}
 
-Floats are completed within the column set where they are written (the lower part of
+Floats are kept within the column set where they are written (the lower part of
 figure~\ref{fig:alg-block}; section~\ref{sec:floats}). When the columns are balanced
 in step 2, they are placed as follows.
 \begin{itemize}
@@ -1529,14 +1530,15 @@ mode). Three or more columns are also handled there.
 The definition of the problem that evenend solves, the formalization of the procedure
 that constructs a solution, the proofs of its properties, and the correspondence with
 the concepts of \TeX{} (\cs{box}255, inserts, marks and so on) are in a separate
-document, \texttt{evenend-theory-en.pdf} (the formalization document).
+document, \texttt{evenend-theory-en.pdf} (``Formalization of \pkg{evenend}'', the
+formalization document).
 
 \subsection{Typography}
 
 What is made even and what is not as the composition of a page, and what takes
 priority when not everything can be made even, are described from the viewpoint of
-macro-typography in a separate document, \texttt{evenend-typography-en.pdf} (the
-typography document).
+macrotypography in a separate document, \texttt{evenend-typography-en.pdf}
+(``Typesetting with \pkg{evenend}'', the typography document).
 
 \section{Environments compatible with multicol}\label{sec:multicol}
 
@@ -1584,7 +1586,8 @@ loaded, is also provided (the column gap and so on can be specified).
     their natural height. They apply both to the full pages in the middle of the
     environment and to the balanced page at its end (on the balanced page with
     \cs{raggedcolumns}, as in \pkg{multicol}, the columns divided at the same height
-    are not stretched, so a column to the left is longer or the same). A change inside
+    are not stretched, so each column is at least as long as the one to its right). A
+    change inside
     an environment holds until the end of that environment. If neither is used, the
     full pages follow the setting of the class (\cs{flushbottom}, \cs{raggedbottom})
     and the columns of the balanced page are stretched.
@@ -1640,7 +1643,7 @@ A paragraph after.
     the box, the number of columns and the column gap), divided into the columns in
     the same way as \pkg{multicol} and balanced (the column height and the division
     are the same as with \pkg{multicol}). The baselines of the first lines of the
-    columns agree. The rightmost column and a column that ends with \cs{columnbreak}
+    columns are aligned. The rightmost column and a column that ends with \cs{columnbreak}
     are left open at the bottom.
   \item \cs{multicolsep} is left before and after, as in \pkg{multicol}. If a line
     precedes, the baseline of the first line of the columns is put at a multiple of
@@ -1669,7 +1672,8 @@ needed. The column set of the page may be that of the class, one renewed by
 \cs{evenendcolumns}, or a \texttt{multicols} environment in the main text. In
 figure~\ref{fig:nest} (\texttt{evenend-sample-nest.tex}), a framed \texttt{minipage},
 a float and a \pkg{tcolorbox} are put in the columns of a two-column page, and the
-inside of each is set in two columns. The right is the last page, where the outer
+inside of each is set in two columns. The page on the right is the last page, where
+the outer
 columns are balanced.
 
 \begin{figure*}[tb]
@@ -1771,7 +1775,7 @@ of the marks collected from the whole page are used in place of \cs{firstmark} a
     (when the division changes, a warning asks for a rerun).
     \texttt{evenend min first=}\textit{length} (written after
     \texttt{evenend breakable}) is the minimum height of the first part of the box; if
-    the first part would be lower, the box is not broken but sent to the next column.
+    the first part would be shorter, the box is not broken but sent to the next column.
     Boxes made into floats can also be used. To set columns inside a box, use the
     \texttt{multicols} or \texttt{evenendmulticols} environment
     (section~\ref{sec:boxcols}).
@@ -1784,8 +1788,8 @@ of the marks collected from the whole page are used in place of \cs{firstmark} a
 
 \section{Relation to \pkg{gyoudori}}\label{sec:gyoudori}
 
-evenend does not depend on \pkg{gyoudori} (a package for gyou-dori, that is, spacing
-on the line grid). All the features in this manual can be used without loading
+evenend does not depend on \pkg{gyoudori} (a package for gyou-dori, that is,
+line-grid spacing). All the features in this manual can be used without loading
 \pkg{gyoudori}. The descriptions that hold only when \pkg{gyoudori} is used together
 are marked with \gydep{} in the text. The descriptions without the mark hold with or
 without \pkg{gyoudori}. Table~\ref{tab:gyoudori} shows the differences.
@@ -1815,8 +1819,8 @@ without \pkg{gyoudori}. Table~\ref{tab:gyoudori} shows the differences.
       not adjusted (as \LaTeX{} sets them) & on the grid with gyou-dori by the
       \opt{float} option \\
     Position of the contents when a deferred float is put into a balanced column set &
-      placed at the top or the bottom as the box is & given gyou-dori again as a top
-      float through the hook \texttt{evenend/deferredfloat} \\
+      placed at the top or the bottom with its box as it is & gyou-dori is applied again, as
+      to a top float, through the hook \texttt{evenend/deferredfloat} \\
     \hline
   \end{tabular}
   \caption{Differences when \pkg{gyoudori} is used together}
@@ -1841,7 +1845,7 @@ the exhaustive random tests (section~\ref{sec:randtest}).
     with \opt{footnote=page}; the balanced column sets with \opt{footnote=column}). On
     the full pages that \LaTeX{} builds as usual with \opt{footnote=column}, the lines
     after a float whose height is not a multiple of the line pitch are off the grid.
-    \gydep{} They are on the grid if the floats are given gyou-dori by \pkg{gyoudori}.
+    \gydep{} They are on the grid if \pkg{gyoudori} applies gyou-dori to the floats.
   \item When the main text of a page is rebuilt with \opt{footnote=page}, the main
     text that does not fit is sent back to the next page, but the column floats that
     \LaTeX{} placed on that page stay there. A float may come on the page before its

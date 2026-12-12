@@ -113,13 +113,13 @@ it works.
 
 All lengths are measured downward from the top of the column. Section~\ref{sec:formal-tex}
 summarizes which concepts of \TeX{} (\cs{box}255, inserts, marks and so on) the symbols
-correspond to. A part of the proofs has also been checked with the proof assistant Lean~4
+correspond to. Some of the proofs have also been checked with the proof assistant Lean~4
 (Section~\ref{sec:lean}).
 \end{evenendmulticols}
 
 \begin{evenendmulticols}[columnsep=2\zw,columnseprule=.4pt]{3}[\section{Requirements of macrotypography}\label{sec:f-req}%
 When the main text in columns ends in the middle of a page, \LaTeX{} fills the columns from
-the left (unbalanced). evenend resets this into a page on which the bottoms of the columns
+the left (unbalanced). evenend rebuilds this into a page on which the bottoms of the columns
 are even. What is required of the page then is listed below, aspect by aspect.]
 \yousei{1}{Structure}The references are not moved. The horizontal reference is the columns
     (the number of columns, the column width and the column gap); the vertical reference is
@@ -141,7 +141,7 @@ are even. What is required of the page then is listed below, aspect by aspect.]
     and the footnotes.
 \yousei{8}{Consistency}Figures and tables are moved as little as possible from the
     columns where \LaTeX{} placed them. The same procedure is used both when the column set
-    is changed in the middle of a page and when a page is reset.
+    is changed in the middle of a page and when a page is rebuilt.
 \end{evenendmulticols}
 The horizontal reference does not appear in the formulas of this document. The column width
 and the column gap are fixed at the beginning, and the lines of the main text and the floats
@@ -857,7 +857,7 @@ by some breaks $k_0\le\dots\le k_N$, and the main text remains in reading order.
 element of $S$ from the beginning.
 
 \kyocho{(P3)}. $G_i$ in step 3 is computed only from the set $\Phi_i$ of the footnotes whose
-references fall in $T_i$. The reference is known from a mark (carrying a number) put
+references fall in $T_i$. The reference is known from a marker (carrying a number) put
 immediately after the line. With \opt{footnote=column}, by (P1), every column has within
 $h$ the height $G_i$ for stacking $\Phi_i$ below the main text. Hence the footnotes can be
 placed at the bottom of the column that contains the reference. With \opt{footnote=page},
@@ -1106,7 +1106,7 @@ are not claimed (Remark~\ref{rem:noproof}).
       \foreach \i in {0,...,5} \fill[txt] (20,30-3*\i) rectangle (28,28.2-3*\i);
       \draw[densely dashed] (-2,9.6) -- (30,9.6);
       \draw[|-|] (14,15.6) -- (14,9.6);
-      \node[lab,below,align=center] at (14,7) {(b) a middle column\\is short by half\\a line or more};
+      \node[lab,below,align=center] at (14,7) {(b) a column before\\the last is short by\\half a line or more};
     \end{scope}
     %% (c)
     \begin{scope}[xshift=64.8mm]
@@ -1167,7 +1167,7 @@ We note which requirement each step of the procedure of Proposition~\ref{prop:ma
     (M8). The assignment that gives the lowest height is sought, but floats are moved
     further only when the result is lower by one line or more.
   \item Step 4 is the compromise between the balance (M5) and the alignment (M6). When the
-    division at the lowest height is not even, the space between lines is not stretched;
+    division at the lowest height is not even, the line gap is not stretched;
     the height is raised and the text divided again. The white space (M7) gives way, and
     the positions of the lines are kept.
   \item Step 5 determines, within the alignment (M6) and the white space (M7), where space
@@ -1178,7 +1178,7 @@ We note which requirement each step of the procedure of Proposition~\ref{prop:ma
     text; none is between lines.
   \item Step 6 determines the order of giving way when nothing fits. First the rounding up
     of the height of the footnotes is given up, then the alignment of the lines before and
-    after floats. A part of the alignment (M6) gives way in order to keep the text area
+    after floats. Part of the alignment (M6) gives way in order to keep the text area
     (M2).
 \end{itemize}
 \end{evenendmulticols}
@@ -1259,7 +1259,7 @@ procedure is designed to aim at them, but, as follows, they do not hold for some
 \begin{itemize}
   \item \kyocho{That the columns before the last can be brought to $\beta$} (condition 1 of
     Definition~\ref{def:even}). A column that lacks a condition of (ii) of
-    Proposition~\ref{prop:even} is not even. A column whose shortfall exceeds half a line,
+    Proposition~\ref{prop:even} is not brought to $\beta$. A column whose shortfall exceeds half a line,
     and a text-only column without stretchable glue, are left empty at the bottom without
     moving the lines. In a column in which \cs{vfil} remains after the last line (a column
     that ends with \cs{columnbreak}), \cs{vfil} stretches and the bottom is left empty. If
@@ -1306,9 +1306,9 @@ procedure in every situation is the consistency (M8). None of them is a new prop
 they are ways of using the procedure. What follows from the lemmas and propositions is
 noted at the end of each.
 
-\komidashi{Division: changing the column set in the middle of a page}
+\komidashi{Separation: changing the column set in the middle of a page}
 Column sets with different numbers of columns can be stacked from the top of one page. The
-division between column sets is shown by making the bottom of the preceding column set even
+separation between column sets is shown by making the bottom of the preceding column set even
 and putting a fixed space below it.
 When the column set is changed with \cs{evenendcolumns} and the like, the column set so far
 is built as follows (see the figure for changing the column set in the middle of a page in
@@ -1358,7 +1358,7 @@ routine and is made into one box.
 \komidashi{Consistency: pages with \opt{footnote=page}}
 In a setting where footnotes are placed at the bottom of the text area, the position of the
 footnotes is made the same on every page.
-With \opt{footnote=page}, pages other than the last are also reset, in order to place the
+With \opt{footnote=page}, pages other than the last are also rebuilt, in order to place the
 footnotes in the full width at the bottom of the text area. Here the columns are not
 balanced; the main text is filled from the first column (Figure~\ref{fig:formal-page}).
 \begin{enumerate}
@@ -1432,7 +1432,7 @@ back no longer return.{\widowpenalty=10000\par}
       \node[lab,below,align=center] at (22,-1) {recompute $\Psi$ without the footnote of $R$,\\raise $h$ and divide again};
     \end{scope}
   \end{tikzpicture}
-  \caption{Resetting a page with \opt{footnote=page}}
+  \caption{Rebuilding a page with \opt{footnote=page}}
   \label{fig:formal-page}
 \end{figure}
 
@@ -1475,7 +1475,7 @@ place of floats is determined by the stacking order of step 5. That a bottom flo
 the bottom of the column depends on the conditions given under balance.
 
 \komidashi{Balance (M5)}
-Holds only by half. Every column can be kept from going below the bottom $\beta$ ((ii) of
+Only half of it holds. Every column can be kept from going below the bottom $\beta$ ((ii) of
 Proposition~\ref{prop:main}). In particular, the last column is no higher than $\beta$.
 That the columns before the last reach $\beta$ holds under conditions
 (Proposition~\ref{prop:even}): the shortfall is at most half a line, the column ends with
@@ -1648,7 +1648,7 @@ treats it.
   $\mathrm{Fill}$ fails.
 \taiou{\cs{vsplit}}{the splitting off in $\mathrm{Fill}$ (Lemma~\ref{lem:fill})}
   Called from the Lua side by \texttt{tex.splitbox}. \TeX{} discards the discardable
-  elements at the head of what is split.
+  elements at the head of the remainder.
 \taiou{Inserts (\cs{insert}\cs{footins})}{a footnote $\varphi\in\Phi$}
   In the output routine, those of the column have been collected in \cs{box}\cs{footins}.
   Its content is separated into footnotes by the number in the attribute.
@@ -1686,7 +1686,7 @@ treats it.
 %% From here to the end the text is set in one column, since there are many file names and Lean names
 \section{Checking with Lean}\label{sec:lean}
 
-A part of the examples, lemmas and propositions of this document has been rewritten in the
+Some of the examples, lemmas and propositions of this document have been rewritten in the
 proof assistant Lean~4, and the proofs have been confirmed to go through. The Lean files
 are in \texttt{lean/} of the repository (\url{https://github.com/yuw/texmf-evenend}).
 \texttt{lean/check.sh} checks all of them together.
@@ -1707,8 +1707,8 @@ gives, in this order, the statement of this document, the Lean file and theorems
 right of the arrow) and how it is treated in the model.
 
 \taiou{Examples~\ref{ex:frame} to~\ref{ex:even}}{\texttt{Example.lean}}
-  The numerical values of the examples (required heights, visible bottoms, the balanced
-  and the unbalanced layout) are computed according to the definitions and checked.
+  The numerical values of the examples (required heights, visible bottoms, a layout that
+  is balanced and one that is not) are computed according to the definitions and checked.
 \taiou{Lemma~\ref{lem:minh}}{\texttt{MinH.lean}: \texttt{bisect\_ok}, \texttt{bisect\_steps}, \texttt{scan\_ok}, \texttt{minH\_spec}, \texttt{minH\_isSome}}
   The success of $\mathrm{Fill}$ is an arbitrary predicate (not assumed monotone). The
   number of steps of the bisection is shown in the form: if the width of the interval is at
@@ -1822,7 +1822,7 @@ The following are not written in Lean.
 \section{Comparing the model with the implementation}\label{sec:model-check}
 
 The Lean proofs are about the model. Whether the model agrees with the behaviour of
-\texttt{evenend.lua} and \TeX{} is checked separately. The tests with random numbers see
+\texttt{evenend.lua} and \TeX{} is checked separately. The random tests see
 whether the typeset results satisfy the properties. Here we describe four other methods.
 All of them are included in the full regression tests of the repository
 (\texttt{test/all.sh}).
@@ -1848,7 +1848,7 @@ the number of checks. The typeset result is not changed.
     stretchable glue and boxes with infinitely shrinkable glue are outside the scope of
     the model, so they are only counted.
 \end{itemize}
-The tests with random numbers and the fixed test documents are typeset with \opt{debug},
+The random tests and the fixed test documents are typeset with \opt{debug},
 so every test also serves as a check of the assumptions.
 
 \komidashi{Comparing the primitives of \TeX{} on a grid of inputs}
@@ -1906,7 +1906,7 @@ test documents. This one sees the inputs of its range without omission.
     narrowed down and where the enumeration is cut off (8268 cases). The number and the
     order of the candidates are compared. Deferred floats spanning some of the columns are
     not in the model, so they are not included in the inputs.
-  \item The rules for choosing a candidate (step 3). All of 3 values of one line, 2 steps,
+  \item The rules for choosing a candidate (step 3). All of 3 values of one line, 2 values of the step,
     3 amounts of movement and 10 heights (5400 cases).
   \item The test for a misaligned division and the bottom (steps 4 and 5). For two and
     three columns, all of the visible bottoms, the shrinkabilities of the glue, and the
@@ -1949,7 +1949,7 @@ test documents. This one sees the inputs of its range without omission.
 \end{itemize}
 
 \komidashi{What is not checked}
-The following are not compared. The tests with random numbers check them on the typeset
+The following are not compared. The random tests check them on the typeset
 results.
 \begin{itemize}
   \item How the required height and the visible bottom are measured (that the values that

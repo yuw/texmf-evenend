@@ -176,7 +176,7 @@ Typography can be divided in two by the scale it deals with.
 \end{table*}
 \begin{itemize}
   \item Macrotypography: the overall composition of the page. The paper size and the text
-    area, the number and width of the columns, the margins, the placement of elements
+    area, the number and width of the columns, the white space, the placement of elements
     such as headings, figures, tables and notes, the space between the elements, and
     their alignment and balance.
   \item Microtypography: the details of the text. The characters, the space between
@@ -215,8 +215,8 @@ This document describes the decisions of evenend under the following viewpoints.
     (Section~\ref{sec:space}).
   \item Placement: where in the columns and the text area footnotes and floats are
     placed (Section~\ref{sec:place}).
-  \item Division: column sets with different numbers of columns are stacked on one page,
-    and the space between them shows the division (Section~\ref{sec:switch}).
+  \item Separation: column sets with different numbers of columns are stacked on one page,
+    and the space between them shows the separation (Section~\ref{sec:switch}).
   \item Reading order: after balancing, the path of reading remains a single one
     (Section~\ref{sec:order}).
   \item Consistency: the position and size of the same element do not change from page
@@ -278,7 +278,8 @@ it (Figure~\ref{fig:nariyuki}).
 \end{itemize}
 In unbalanced setting the mass of the text leans to the left of the text area, and a
 large white space remains at the lower right. The weight of the page is on one side. In
-columns in horizontal writing, on the page before a page break and on the last page,
+columns in horizontal writing, on the page before a page break or the like and on the
+last page,
 the numbers of lines in the columns are made equal, and when they cannot be divided
 evenly the end of the rightmost column is left empty (JLReq 2.3.2, 4.1.5). This is
 because in horizontal writing the balance of left and right catches the eye. \LaTeX{}
@@ -298,7 +299,7 @@ shape of the page is clear.
 When the number of lines is not divisible by the number of columns, only the rightmost
 column is made shorter. 31 lines give 16 and 15 in two columns; in three columns they
 give 11, 11 and 9, not 11, 10 and 10. The columns are filled from the left and the
-shortage is put in the rightmost column, so the bottoms of all the other columns are
+remainder goes to the rightmost column, so the bottoms of all the other columns are
 even. Only the lower right corner of the rectangle of the text is missing. With a short
 column in the middle, the line of the bottoms would be uneven, and the reading order
 harder to follow (Section~\ref{sec:order}).
@@ -326,7 +327,7 @@ columns (the top and the bottom).
 
 \subsection{Aligning the lines across the columns}
 
-evenend does not stretch or shrink the space between lines to make the column bottoms
+evenend does not stretch or shrink the line gap to make the column bottoms
 even. A full column of text only is taken as the reference, and the other columns are
 brought to its height with the space around the floats. The line pitch is not changed,
 so in a balanced column set too the lines are aligned sideways across the columns.
@@ -335,7 +336,7 @@ Making the column bottoms even and keeping the lines aligned can conflict. For e
 when material that cannot be split (a float, or a line with a long footnote) comes at a
 column boundary, the bottoms do not meet however the lines are moved one by one. In
 that case evenend keeps the positions of the lines and gives up the bottom
-(Section~\ref{sec:priority}). If the space between lines were widened to make the
+(Section~\ref{sec:priority}). If the line gap were widened to make the
 bottoms meet, that column alone would change in colour, and its lines would be out of
 step with the next column. Leaving the bottom open is chosen over breaking the vertical
 reference (Section~\ref{sec:structure}).
@@ -457,7 +458,7 @@ in that line.}.
 
 When the columns are made the same height, space arises somewhere. In macrotypography
 space is not a remainder but one of the elements of the page. The same amount of space
-reads as a division or a margin if it is gathered in one place, but looks like uneven
+reads as a separation or as white space if it is gathered in one place, but looks like uneven
 setting if it is scattered between the lines. evenend does not put space between the
 lines; it gathers it at the borders between elements. The places are those in
 Table~\ref{tab:aki}, and those higher in the table are used first.
@@ -478,7 +479,7 @@ Table~\ref{tab:aki}, and those higher in the table are used first.
       pitch \\
     Between column sets & Less than one line, so that the rest of the page ends on the
       line grid \\
-    Below a column & What is left open in a column that material which cannot be split
+    Below a column & What is left open in a column where material that cannot be split
       did not fit \\
     \hline
   \end{tabular}
@@ -495,7 +496,7 @@ Over the whole page, the white space is as follows.
     comes between the columns of the text and the footnotes. The white space divides the
     two areas, the text and the footnotes.
   \item On a page with stacked column sets, the space between the column sets works as a
-    division (Section~\ref{sec:switch}).
+    separation (Section~\ref{sec:switch}).
 \end{itemize}
 
 \begin{figure*}[t]
@@ -532,8 +533,8 @@ bottom of that column.}.
 On the last page the following is done.
 \begin{itemize}
   \item Footnotes placed at the bottom of the text area are not moved from there even
-    when the text ends in the middle of the page. A space opens between the columns and
-    the footnotes. That the position does not change from page to page takes priority
+    when the text ends in the middle of the page. A space opens between the column set
+    and the footnotes. That the position does not change from page to page takes priority
     (Section~\ref{sec:consistency}).
   \item With footnotes placed at the bottom of the columns, the column bottoms are made
     even including the footnotes. When the text is divided anew, a reference may move to
@@ -548,7 +549,7 @@ On the last page the following is done.
 \sandan
 \subsection{Floats in a column}
 
-A float of column width is basically placed at the top or the bottom of a column. Set
+A float of column width is, as a rule, placed at the top or the bottom of a column. Set
 against an end of the column, it does not cut the flow of the text, and its edges are
 aligned with those of the column. In a balanced column set the following is done.
 \begin{itemize}
@@ -612,7 +613,8 @@ another, smaller text area within the page. The width of the box is divided by t
 number of columns and the column gap, the text is set at the line pitch inside the box,
 and the column bottoms are made even. The lines inside the box are on a grid of their
 own, apart from the line grid outside\footnote{The type size is often changed inside a
-box only.}. Columns in a box do not continue across columns to the next page.
+box only.}. A column set in a box does not continue into the next column or onto the
+next page.
 
 \begin{figure*}[t]
 \gyou{%
@@ -635,13 +637,13 @@ their own, apart from the line grid outside.
 \end{tcolorbox}
 
 \nidan
-\section{Division: changing the number of columns}\label{sec:switch}
+\section{Separation: changing the number of columns}\label{sec:switch}
 
 The number of columns can be changed in the middle of a page (from two to three, for
 example). A new column set can also begin with the same number of columns. The column
 set before the change has its bottoms made even as on the last page, and the next column
-set is placed below it (Figure~\ref{fig:switch}). One page is divided into several bands
-stacked horizontally. The number of columns may differ from band to band.
+set is placed below it (Figure~\ref{fig:switch}). One page is divided into several
+horizontal bands stacked from the top. The number of columns may differ from band to band.
 
 \begin{figure*}[t]
 \gyou{%
@@ -655,7 +657,7 @@ stacked horizontally. The number of columns may differ from band to band.
 
 \subsection{Between column sets}
 
-The division between column sets is shown by space. The distance from the last line of
+The separation between column sets is shown by space. The distance from the last line of
 the preceding column set to the first line of the next is fixed from baseline to
 baseline (\opt{blockskip}; the default is twice the line pitch, that is, one empty
 line). The bottoms of the preceding column set are even, so this space is a band as wide
@@ -682,12 +684,12 @@ a heading, the space above the heading can be treated in two ways
     at the top of the column set. The space between column sets is the same everywhere.
   \item Lowered as a whole (\opt{headingskip=block}): the whole column set is
     lowered by the space above the heading. The space between column sets is wider by
-    the division of the section, and is the same as when changing to one column.
+    the space for the separation of sections, and is the same as when changing to one column.
 \end{itemize}
-The former treats the division of column sets and the division of sections as separate
-things. The latter expresses the division of sections in the space between column sets.
-If column sets change at the divisions of sections, the latter makes the space of the
-division the same regardless of the number of columns, and the strength of the division
+The former treats the separation of column sets and the separation of sections as separate
+things. The latter expresses the separation of sections in the space between column sets.
+If column sets change at the separations of sections, the latter makes the space of the
+separation the same regardless of the number of columns, and the strength of the separation
 corresponds to the size of the space.
 
 \subsection{When little of the page remains}
@@ -712,7 +714,7 @@ characters wide).}.
 
 \subsection{Floats and footnotes}
 
-Floats are completed within the column set in which they are written. A float of the
+A float is kept within the column set in which it is written. A float of the
 preceding column set does not enter the column set after a change in its former column
 width. A top float is placed at the top of the column set, and a bottom float at the
 bottom of the column set (not at the top or bottom of the page).
@@ -845,7 +847,7 @@ Table~\ref{tab:settei} lists the decisions on appearance and the corresponding s
     last line alone of a paragraph from being sent to the next column. Where the lines
     may be divided into columns follows the rules of the class and \LaTeX{} (the places
     marked as not to be broken); evenend adds no judgement.
-  \item Wrapping the text before a full-width heading. With a change of the number of
+  \item Turning the text back to the first column before a full-width heading. With a change of the number of
     columns (Section~\ref{sec:switch}), a heading in a one-column column set gives the
     same appearance.
   \item The balance of the left and right pages of a spread. evenend balances only the
